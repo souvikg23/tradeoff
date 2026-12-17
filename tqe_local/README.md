@@ -60,3 +60,21 @@ python test_heldout_checks.py             # must print ALL TESTS PASSED
 (cd numbers && sha256sum -c prereg_predictions.sha256)
 python numbers/heldout_score.py           # also rewrites numbers/lightcone.json
 ```
+
+## CNOT-direction test (Dec 2026)
+
+Re-orients only the CNOTs on the measured qubit (all-target "in" or all-control "out"), keeping the coupling graph, gate order, partner count and undirected light cone unchanged.
+
+| Path | Contents |
+|---|---|
+| `ansatze.py` (`ORIENTED`) | `linear_in0`, `heavy_hex_true_rev01` (serves heavy-hex q0 "in" and q1 "out"), `grid_in0`, `grid_out1` |
+| `numbers/prereg_direction.py`, `.json`, `.sha256` | Predictions and pass rule, written 2026-12-17 09:11 UTC before any simulation of these circuits (sha256 `e8089c86…4dcb`) |
+| `run_direction_checks.py`, `test_direction_checks.py` | Runner (n=2..12, L=1..8, 20 runs x 50 samples) and tests |
+| `kaggle/direction_checks.ipynb`, `kaggle/make_direction_notebook.py` | Kaggle notebook and its generator |
+| `numbers/direction_score.py` | Scores the run against the frozen pass rule (written before the run). Writes `numbers/direction_score.json` |
+
+```bash
+python test_direction_checks.py           # must print ALL TESTS PASSED
+python run_direction_checks.py            # or run the Kaggle notebook
+python numbers/direction_score.py
+```

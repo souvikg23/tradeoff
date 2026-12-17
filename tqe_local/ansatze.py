@@ -114,6 +114,44 @@ def _heavy_hex_gates(n_qubits):
 # ---------------------------------------------------------------------------
 # Entangling blocks
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Direction test (Dec 2026): same coupling graph and gate order as the base
+# topology, but every CNOT touching the measured qubit m is oriented so that m is
+# the target ("in") or the control ("out"). Not in TOPOLOGIES.
+# ---------------------------------------------------------------------------
+ORIENTED = {
+    "linear_in0": ("linear", 0, "in"),
+    # reversing the single 0-1 edge makes qubit 0 target-only and qubit 1 control-only,
+    # so this one circuit serves both heavy-hex cases (measured on 0 and on 1)
+    "heavy_hex_true_rev01": ("heavy_hex_true", 0, "in"),
+    "grid_in0": ("grid", 0, "in"),
+    "grid_out1": ("grid", 1, "out"),
+}
+
+
+def base_edges(name, n_qubits):
+    """(control, target) CNOT pairs of one layer of a CNOT topology, in applied order."""
+    if name == "linear":
+        return [(q, q + 1) for q in range(n_qubits - 1)]
+    if name == "heavy_hex_true":
+        return _falcon_subgraph(n_qubits)
+    if name == "grid":
+        return _grid_subgraph(n_qubits)
+    raise ValueError(f"no base edge list for {name}")
+
+
+def oriented_edges(name, n_qubits):
+    """Edges of an ORIENTED topology: the base list with only the gates on the
+    measured qubit re-oriented; order and all other gates unchanged."""
+    base, m, mode = ORIENTED[name]
+    out = []
+    for a, b in base_edges(base, n_qubits):
+        if (mode == "in" and a == m) or (mode == "out" and b == m):
+            a, b = b, a
+        out.append((a, b))
+    return out
+
+
 def _entangle(name, n_qubits, layer):
     if name == "linear":
         for q in range(n_qubits - 1):
@@ -142,6 +180,9 @@ def _entangle(name, n_qubits, layer):
             qml.CNOT(wires=[c, t])
     elif name == "grid":
         for c, t in _grid_subgraph(n_qubits):
+            qml.CNOT(wires=[c, t])
+    elif name in ORIENTED:
+        for c, t in oriented_edges(name, n_qubits):
             qml.CNOT(wires=[c, t])
     else:
         raise ValueError(f"Unknown topology: {name}")
@@ -189,6 +230,9 @@ ANSATZE_WITH_DATA = {name: _make_data(name) for name in TOPOLOGIES}
 # Held-out topology (Nov 2026): kept out of TOPOLOGIES on purpose (see module docstring).
 ANSATZE["grid"] = _make("grid")
 ANSATZE_WITH_DATA["grid"] = _make_data("grid")
+for _name in ORIENTED:
+    ANSATZE[_name] = _make(_name)
+    ANSATZE_WITH_DATA[_name] = _make_data(_name)
 
 # Backward-compatible names
 ansatz_linear = ANSATZE["linear"]

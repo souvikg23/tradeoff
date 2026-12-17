@@ -1,0 +1,503 @@
+{
+ "written_utc": "2026-12-17T09:11:28.482077Z",
+ "hypothesis": "A measured qubit that is a CNOT target in the last block has a faster-growing width sensitivity than when it is a control (first-parameter variance).",
+ "competing_predictions": "Undirected light cone and partner rule: no change (they are identical for base and flipped circuits).",
+ "protocol": {
+  "n_qubits": "2..12",
+  "n_layers": "1..8",
+  "runs": 20,
+  "samples": 50,
+  "seeds": "0..19",
+  "metrics": [
+   "G_q{m} (first-layer angle on m)",
+   "Gall_q{m} (all parameters)"
+  ],
+  "baselines": "heavy_hex_true and grid: outputs_heldout/heldout_cells.csv (code_version heldout-v1, same seeds and grad_run); linear: re-run in the same job as the flipped circuits",
+  "windows": [
+   "n3-10,L2-8",
+   "n3-10,L3-8",
+   "n3-10,L4-8",
+   "n4-10,L2-8",
+   "n4-10,L3-8",
+   "n4-10,L4-8",
+   "n5-10,L2-8",
+   "n5-10,L3-8",
+   "n5-10,L4-8"
+  ],
+  "reference_window": "n3-10,L2-8",
+  "rate": "slope over L of the log-log width exponent fitted over the window, as in numbers/window_robust.py"
+ },
+ "pass_rule": {
+  "per_case": "delta = rate(flipped) - rate(base) for G_q{m}. A case passes if delta has the predicted sign in at least 8 of the 9 windows AND |delta| > 0.03 in the reference window.",
+  "overall": "Hypothesis supported if at least 4 of the 5 cases pass; partly supported if 2 or 3 pass; not supported if 0 or 1 pass.",
+  "secondary": "Reported but not scored: the same sign count for Gall_q{m}; the numeric prediction of the direction-aware coverage fit with its 95% prediction interval (reference window)."
+ },
+ "cone_dir_fit": {
+  "window": "n3-10,L2-8",
+  "cases": [
+   "brick",
+   "linear",
+   "hh_q0",
+   "chord",
+   "star",
+   "all_to_all",
+   "path_2",
+   "path_3",
+   "path_4",
+   "path_5",
+   "hh_q1"
+  ],
+  "intercept": 0.012069229157642636,
+  "slope": -0.5115995860882583,
+  "resid_sd": 0.09088667978811864
+ },
+ "cases": {
+  "linear_q0": {
+   "flipped_topology": "linear_in0",
+   "base_topology": "linear",
+   "measured_qubit": 0,
+   "predicted_sign": -1,
+   "predicted": "faster",
+   "edges_n8_base": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   "edges_n8_flip": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   "cone_dir_w3_base": 0.375,
+   "cone_dir_w3_flip": 0.5,
+   "cone_w3_base": 0.5,
+   "cone_w3_flip": 0.5,
+   "last_block_removes_m_for_n": [],
+   "cone_dir_fit_pred_base": [
+    -0.17978061562545422,
+    -0.4117459027368071,
+    0.0521846714858987
+   ],
+   "cone_dir_fit_pred_flip": [
+    -0.2437305638864865,
+    -0.4658038951267022,
+    -0.021657232646270785
+   ],
+   "cone_dir_fit_pred_delta": -0.06394994826103229
+  },
+  "hh_q0": {
+   "flipped_topology": "heavy_hex_true_rev01",
+   "base_topology": "heavy_hex_true",
+   "measured_qubit": 0,
+   "predicted_sign": -1,
+   "predicted": "faster",
+   "edges_n8_base": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     7,
+     5
+    ]
+   ],
+   "edges_n8_flip": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     7,
+     5
+    ]
+   ],
+   "cone_dir_w3_base": 0.5,
+   "cone_dir_w3_flip": 0.75,
+   "cone_w3_base": 0.75,
+   "cone_w3_flip": 0.75,
+   "last_block_removes_m_for_n": [],
+   "cone_dir_fit_pred_base": [
+    -0.2437305638864865,
+    -0.4658038951267022,
+    -0.021657232646270785
+   ],
+   "cone_dir_fit_pred_flip": [
+    -0.3716304604085511,
+    -0.5864471587270508,
+    -0.1568137620900514
+   ],
+   "cone_dir_fit_pred_delta": -0.12789989652206457
+  },
+  "hh_q1": {
+   "flipped_topology": "heavy_hex_true_rev01",
+   "base_topology": "heavy_hex_true",
+   "measured_qubit": 1,
+   "predicted_sign": 1,
+   "predicted": "slower",
+   "edges_n8_base": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     7,
+     5
+    ]
+   ],
+   "edges_n8_flip": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     7,
+     5
+    ]
+   ],
+   "cone_dir_w3_base": 0.75,
+   "cone_dir_w3_flip": 0.75,
+   "cone_w3_base": 1.0,
+   "cone_w3_flip": 1.0,
+   "last_block_removes_m_for_n": [],
+   "cone_dir_fit_pred_base": [
+    -0.3716304604085511,
+    -0.5864471587270508,
+    -0.1568137620900514
+   ],
+   "cone_dir_fit_pred_flip": [
+    -0.3716304604085511,
+    -0.5864471587270508,
+    -0.1568137620900514
+   ],
+   "cone_dir_fit_pred_delta": 0.0
+  },
+  "grid_q0": {
+   "flipped_topology": "grid_in0",
+   "base_topology": "grid",
+   "measured_qubit": 0,
+   "predicted_sign": -1,
+   "predicted": "faster",
+   "edges_n8_base": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     4,
+     7
+    ]
+   ],
+   "edges_n8_flip": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     4,
+     7
+    ]
+   ],
+   "cone_dir_w3_base": 0.75,
+   "cone_dir_w3_flip": 1.0,
+   "cone_w3_base": 1.0,
+   "cone_w3_flip": 1.0,
+   "last_block_removes_m_for_n": [],
+   "cone_dir_fit_pred_base": [
+    -0.3716304604085511,
+    -0.5864471587270508,
+    -0.1568137620900514
+   ],
+   "cone_dir_fit_pred_flip": [
+    -0.49953035693061565,
+    -0.7247538218418998,
+    -0.27430689201933145
+   ],
+   "cone_dir_fit_pred_delta": -0.12789989652206457
+  },
+  "grid_q1": {
+   "flipped_topology": "grid_out1",
+   "base_topology": "grid",
+   "measured_qubit": 1,
+   "predicted_sign": 1,
+   "predicted": "slower",
+   "edges_n8_base": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     4,
+     7
+    ]
+   ],
+   "edges_n8_flip": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     4,
+     7
+    ]
+   ],
+   "cone_dir_w3_base": 1.0,
+   "cone_dir_w3_flip": 0.875,
+   "cone_w3_base": 1.0,
+   "cone_w3_flip": 1.0,
+   "last_block_removes_m_for_n": [],
+   "cone_dir_fit_pred_base": [
+    -0.49953035693061565,
+    -0.7247538218418998,
+    -0.27430689201933145
+   ],
+   "cone_dir_fit_pred_flip": [
+    -0.43558040866958336,
+    -0.6534500790721472,
+    -0.21771073826701945
+   ],
+   "cone_dir_fit_pred_delta": 0.06394994826103229
+  }
+ }
+}
