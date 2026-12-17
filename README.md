@@ -1,6 +1,8 @@
-# EP Tradeoff Local Run
+# tradeoff
 
-This repository contains local experiment code for the EP tradeoff project.
+Code and data for *How Width Sensitivity Grows with Depth in Hardware-Efficient Variational Circuits: Couplings and CNOT Orientation at the Measured Qubit* (S. Ghosh). Everything the manuscript uses is in `tqe_local/`; start with `tqe_local/README.md`.
+
+This repository also contains earlier local experiment code (`files/`).
 
 ## Structure
 

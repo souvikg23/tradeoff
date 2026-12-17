@@ -49,7 +49,7 @@ to a separate output folder.
 | `kaggle/heldout_checks.ipynb`, `kaggle/heldout_docs/` | Kaggle notebook used for those runs, with its brief, change log and test report |
 | `outputs_heldout/` | Results of that run (`code_version = heldout-v1`) |
 | `numbers/heldout_score.py` | Scores the frozen predictions (prediction intervals, mean-rate baseline), path-k rerun, refits, the 7-case fit, both ratio–rate lines and the heavy-hex qubit-0 in-sample prediction. Writes `numbers/heldout_score.json`. Its `cases` block keeps the first comparison against the observed intervals (all six miss); the paper explains why it uses prediction intervals instead |
-| `numbers/fig_alpha_qmi.py`, `numbers/figs_qmi.py` | Figures 1–4 of the QMI manuscript |
+| `numbers/fig_alpha_qmi.py`, `numbers/figs_qmi.py` | Width-exponent, light-cone, classifier and diagnostic figures of the manuscript |
 | `numbers/effdim_n8L8.py`, `.json` | Effective dimension at n=8, L=8 (Appendix B), recomputed with `metrics.qfim_metrics` defaults (one run, seed 0, 15 samples, M=1000). The older `eff_dim` values in `master_dataset.csv` and `numbers.json` (`eff_dim_over_p`, up to 1.09) were produced with a different, undocumented data size (they match M≈200) and are superseded; the paper does not use them |
 | `numbers/window_robust.py` | Growth rates over nine fit windows (n from 3, 4 or 5 to 10; L from 2, 3 or 4 to 8), direction-aware light cone (last block propagated exactly), partner ordering and measured-qubit contrasts per window, nested leave-one-out, baselines. Writes `numbers/window_robust.json` |
 | `numbers/fig_schematic.py`, `numbers/fig_windows.py` | Topology schematic and window-robustness figure |
@@ -78,3 +78,11 @@ python test_direction_checks.py           # must print ALL TESTS PASSED
 python run_direction_checks.py            # or run the Kaggle notebook
 python numbers/direction_score.py
 ```
+
+## Large-n check by exact Clifford sampling (Dec 2026, post hoc)
+
+| Path | Contents |
+|---|---|
+| `clifford_mc.py`, `test_clifford_mc.py` | Gradient variance of RY+CNOT circuits by sampling Clifford angle assignments (exact principle of Heyraud et al., PRX Quantum 4, 040335); validated against PennyLane |
+| `numbers/clifford_large_n.py`, `numbers/clifford_refine.py` | Base and re-oriented circuits: linear n<=24, heavy-hex n<=27, grid n<=16, L<=12. Writes `numbers/clifford_large_n.csv` |
+| `numbers/clifford_large_n_summary.json` | Direction deltas in the paper's windows (cross-check of the Kaggle run) and in extended windows |
