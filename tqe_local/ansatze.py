@@ -16,6 +16,10 @@ heavy_hex      : LEGACY approximation (chain + (i, i+2) chords). Kept only so
                  old results can be reproduced. Not a real heavy-hex graph.
 heavy_hex_true : connected n-qubit subgraph of the real IBM Falcon 27-qubit
                  heavy-hex coupling map (BFS order from qubit 0).
+grid           : induced subgraph of a 4x4 square lattice on its first n nodes
+                 in BFS order from corner (0, 0) (held-out test, Nov 2026).
+                 Registered in ANSATZE / ANSATZE_WITH_DATA but NOT in
+                 TOPOLOGIES, so loops over the paper topologies are unchanged.
 
 Every ansatz accepts an optional ``layer_hook``. It is called once at the end
 of every layer (after the entangling block). metrics.py passes the noise
@@ -64,6 +68,32 @@ def _falcon_subgraph(n_qubits, root=0):
     return [(label[a], label[b]) for a, b in FALCON27_EDGES if a in keep and b in keep]
 
 
+def _grid_subgraph(n_qubits, side=4):
+    """Edges of the induced subgraph of a side x side square lattice on its first
+    n nodes in BFS order from corner (0, 0), neighbours visited right then down,
+    relabelled 0..n-1. Returns the edges (a, b), a < b, sorted lexicographically;
+    the CNOTs are applied in this order. Same algorithm as
+    numbers/prereg_predictions.py::grid_subgraph."""
+    if n_qubits > side * side:
+        raise ValueError(f"{side}x{side} grid has only {side * side} nodes; asked for {n_qubits}")
+    order, seen, queue = [], {(0, 0)}, deque([(0, 0)])
+    while queue and len(order) < n_qubits:
+        r, c = queue.popleft()
+        order.append((r, c))
+        for dr, dc in ((0, 1), (1, 0)):
+            v = (r + dr, c + dc)
+            if v[0] < side and v[1] < side and v not in seen:
+                seen.add(v)
+                queue.append(v)
+    label = {v: i for i, v in enumerate(order)}
+    edges = set()
+    for (r, c), i in label.items():
+        for v in ((r, c + 1), (r + 1, c)):
+            if v in label:
+                edges.add((min(i, label[v]), max(i, label[v])))
+    return sorted(edges)
+
+
 def _heavy_hex_gates(n_qubits):
     """LEGACY approximation used in the original sweeps (not real heavy-hex)."""
     gates = []
@@ -110,6 +140,9 @@ def _entangle(name, n_qubits, layer):
     elif name == "heavy_hex_true":
         for c, t in _falcon_subgraph(n_qubits):
             qml.CNOT(wires=[c, t])
+    elif name == "grid":
+        for c, t in _grid_subgraph(n_qubits):
+            qml.CNOT(wires=[c, t])
     else:
         raise ValueError(f"Unknown topology: {name}")
 
@@ -153,6 +186,9 @@ def _make_data(name):
 
 ANSATZE = {name: _make(name) for name in TOPOLOGIES}
 ANSATZE_WITH_DATA = {name: _make_data(name) for name in TOPOLOGIES}
+# Held-out topology (Nov 2026): kept out of TOPOLOGIES on purpose (see module docstring).
+ANSATZE["grid"] = _make("grid")
+ANSATZE_WITH_DATA["grid"] = _make_data("grid")
 
 # Backward-compatible names
 ansatz_linear = ANSATZE["linear"]

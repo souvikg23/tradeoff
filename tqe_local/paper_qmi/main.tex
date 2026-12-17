@@ -1,0 +1,297 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx,booktabs,xcolor}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}\onehalfspacing
+\graphicspath{{figures/}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{conjecture}{Conjecture}
+\emergencystretch=2em
+
+\title{The Depth--Width Trade-off in Hardware-Efficient Variational Circuits Depends on the Measured Qubit: A Pre-Specified Test of Light-Cone Predictors}
+\author{Souvik Ghosh\\[2pt]
+\small Department of Computer Science and Engineering (AI\&ML), School of Engineering,\\
+\small Dayananda Sagar University, Bengaluru, India\\
+\small \texttt{souvik.ghosh.work98@gmail.com}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In a hardware-efficient variational circuit with a local cost, the first-parameter gradient variance falls with both the number of qubits and the number of layers, and which dominates depends on the entangling topology. We simulate seven topologies, including subgraphs of IBM's heavy-hex coupling map, and five path variants, with up to 12 qubits and 8 layers, and summarise each case by how fast the width exponent of the gradient variance grows with depth. This rate varies more than twentyfold across topologies and does not follow gate count. On twelve cases, the fraction of the register covered by the measured qubit's backward light cone after three layers fits the rate well ($R^2=0.85$, leave-one-out $0.76$), and a rule based on whether the measured qubit has at least two direct partners does almost as well. We then fixed predictions from both fits for three new cases, another heavy-hex qubit and two qubits of a square grid, before simulating them. The observed rates lie inside the fits' 95\% prediction intervals and both fits beat predicting the average rate, but the intervals are wider than the whole spread of rates among multi-partner cases. Two grid qubits that both fits treat as identical differ in rate by 0.18. The qualitative rule that a measured qubit with two or more partners grows faster than one with at most one held in all three cases. The rate depends on the measured qubit as well as the topology, finer than coarse light-cone counts resolve.
+\end{abstract}
+
+\noindent\textbf{Keywords:} variational quantum circuits; barren plateaus; entangling topology; light cone; hardware-efficient ansatz; trainability
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Variational quantum circuits (VQCs) are trained by gradient descent, so their usefulness depends on whether gradients stay large enough to follow \citep{cerezoVariationalQuantumAlgorithms2021}. Deep or highly expressive circuits suffer from barren plateaus, where gradient variance vanishes exponentially with the number of qubits \citep{mccleanBarrenPlateausQuantum2018,laroccaBarrenPlateausVariational2025}. With a local cost, shallow circuits avoid this \citep{cerezoCostFunctionDependent2021}. \citet{uvarovBarrenPlateausCost2021} gave a lower bound on the gradient variance that depends mainly on the width of the causal cone of the measured observable, and \citet{letcherTightEfficientGradient2024} derived tight bounds in which the light cone again plays the central role. Light-cone arguments have since been extended to Hessian variances \citep{huangHessianScaling2026} and to barren plateaus caused by light-cone information loss \citep{liBarrenPlateausBeyond2026}. Lie-algebraic theory gives exact variances for sufficiently deep circuits \citep{ragoneLieAlgebraicTheory2024,fontanaAdjointAllYou2024}, and \citet{cerezoDoesProvableAbsence2025} argue that many models whose landscapes provably avoid barren plateaus also admit classical simulation. Efficient estimators of trainability exist as well: \citet{nappQuantifyingBarrenPlateau2022} relates the landscape flatness of a model of hardware-efficient ans\"atze to random walks, giving a Monte Carlo estimate for any architecture, and \citet{heyraudEfficientEstimationTrainability2023} compute gradient variances through an exact mapping to Clifford circuits.
+
+Other work links trainability to expressibility \citep{holmesConnectingAnsatzExpressibility2022}, to cost concentration and narrow gorges \citep{arrasmithEquivalenceQuantumBarren2022}, to entanglement \citep{marreroEntanglementInducedBarren2021}, to the controllability of the circuit \citep{laroccaDiagnosingBarrenPlateaus2022} and to diagrammatic analysis with the ZX-calculus \citep{zhaoAnalyzingBarrenPlateau2021}. For the hardware-efficient ansatz, \citet{leoneHardwareEfficientAnsatz2024} show that shallow versions are trainable for input data with area-law entanglement but should be avoided for volume-law data, and \citet{thanasilpSubtletiesTrainability2023} discuss further subtleties in the trainability of quantum machine learning models. Mitigation strategies include identity-block initialisation \citep{grantInitializationStrategyCombating2019}, layerwise training \citep{skolikLayerwiseLearning2021}, entanglement control \citep{pattiEntanglementDevisedBarren2021} and tensor-network pretraining \citep{rudolphSynergisticPretrainingParametrized2023}.
+
+A practitioner choosing a hardware-efficient ansatz for a fixed parameter budget must decide whether extra parameters go into more qubits or more layers. The answer depends on whether gradient variance falls faster with width or with depth, and that depends on the entangling topology. \citet{simExpressibilityEntanglingCapability2019} compared connectivities for expressibility, \citet{liuAnalysisParameterizedQuantum2024} related expressibility to gate types across 19 topologies, \citet{correrCharacterizingRandomnessParameterized2024} classified ring, linear, all-to-all and star connectivities by expressibility and average entanglement, \citet{mordacciImpactSingleRotations2025} compared four entanglement topologies on machine-learning tasks, \citet{zhangExpressibilityTrainabilityTwodimensional2026} compared a two-dimensional pairwise ansatz with one-dimensional ones, including the gradient variance of a global cost at fixed width, and \citet{uvarovBarrenPlateausCost2021} compared a few connectivities numerically. The light-cone bounds say how small the gradient is at a given width and depth. They do not say, for a given topology, how quickly the cost of adding qubits rises as the circuit deepens.
+
+We measure this rate for the gradient of the first parameter with a single-qubit cost, across seven topologies and five path variants, ask what predicts it, and test the answer on cases fixed in advance. Our contributions are:
+\begin{enumerate}
+\item A measurement of the growth rate. Across twelve cases it ranges from $-0.022$ to $-0.590$ per layer. Star and all-to-all grow at the same rate despite a fourfold difference in CNOTs per layer, so gate count is a poor guide (Section~\ref{sec:groups}).
+\item Two simulation-free predictors fitted to these cases. The fraction of the register covered by the measured qubit's backward light cone after three layers explains 85\% of the variation (leave-one-out 76\%); a partner rule, which only asks whether the measured qubit has at least two direct partners, explains 74\% (Section~\ref{sec:lightcone}).
+\item A test on cases fixed in advance. We wrote down the predictions of both fits for three new cases, a second heavy-hex qubit and two qubits of a square grid, before simulating them. The observed rates fall inside the fits' prediction intervals and both fits beat the average rate as a predictor, but the intervals are about 0.3 wide, wider than the whole range of rates among multi-partner cases, and two grid qubits that both fits treat as identical differ by 0.18 in rate. The qualitative ordering, that measured qubits with two or more partners grow faster than those with at most one, holds in all three cases (Section~\ref{sec:prereg}).
+\item The limits of the picture. The ring topology is an exception; we prove that its first-parameter gradient vanishes exactly at depth one (Appendix~\ref{app:ring}). Averaged over all parameters, every topology is width-dominated. Realistic noise changes gradient variance far less than topology does, and in a downstream ground-state task the penalty for wide circuits depends on the Hamiltonian as well as the topology (Section~\ref{sec:limits}).
+\end{enumerate}
+All results come from statevector and density-matrix simulation; no hardware runs are involved.
+
+% =====================================================================
+\section{Setup}
+\label{sec:setup}
+
+\paragraph{Circuits.} Each layer applies $RY(\theta)$ to every qubit and then an entangling block, so a circuit has $p=nL$ parameters, drawn uniformly from $[0,2\pi]$:
+\begin{equation}
+U(\boldsymbol\theta)=\prod_{\ell=1}^{L} U_{\rm ent}^{(\ell)}\, \bigotimes_{q=0}^{n-1} RY(\theta_{\ell,q}).
+\end{equation}
+The entangling blocks are \emph{linear} (CNOT$(q,q{+}1)$ for $q=0,\dots,n-2$, applied in that order), \emph{ring} (linear followed by CNOT$(n{-}1,0)$), \emph{brick} (CZ on alternating even and odd pairs), \emph{star} (CNOT$(0,j)$ for all $j$), \emph{all-to-all} (CNOT on every pair), \emph{chord-chain} (linear plus CNOT$(i,i{+}2)$ for $i=0,3,6,\dots$) and \emph{heavy-hex}. Heavy-hex uses the $n$-qubit subgraph of the coupling map of IBM's 27-qubit Falcon r4 processors (for example \texttt{ibmq\_montreal}, whose coupling map is distributed with Qiskit's simulated backends \citep{javadiabhariQuantumComputingQiskit2024}), a heavy-hex lattice of the kind introduced by \citet{chamberlandTopologicalCircuitCodes2020}, reached by breadth-first search from physical qubit~0 and relabelled $0,\dots,n-1$. For $n\le15$ these subgraphs are trees and qubit~0 has one neighbour. We add five \emph{path-$k$} variants, the linear chain plus one CNOT$(0,k)$ with $k\in\{2,3,4,5,\lfloor n/2\rfloor\}$, which give qubit~0 a second partner at different distances; $k$ is clamped to the range $2\le k\le n-1$, so path-$k$ is the linear chain plus CNOT$(0,\min(\max(k,2),n-1))$. With this clamp, path-$\lfloor n/2\rfloor$ coincides at every $n$ from 3 to 10 with one of path-2 to path-5, so it is not an independent circuit; we keep it in the tables because the predictions of Section~\ref{sec:prereg} were fitted with it. For the pre-specified test (Section~\ref{sec:prereg}) we add a \emph{grid} topology: the $n$-qubit subgraph of a $4\times4$ square lattice reached by breadth-first search from a corner, with CNOTs on the induced edges in sorted order. Its qubit~0 is the corner, with two partners for $n\ge3$, and its qubit~1 is an edge qubit with three partners for $n\ge5$.
+
+\paragraph{Diagnostic.} The cost is $C=\langle Z_m\rangle$ with $m=0$ unless stated. The main diagnostic is the variance of the gradient with respect to the first-layer angle on the measured qubit,
+\begin{equation}
+\mathcal G(n,L)=\mathrm{Var}_{\boldsymbol\theta}\!\left(\partial C/\partial\theta_{1,m}\right).
+\end{equation}
+In Section~\ref{sec:limits} we also average the gradient variance over all parameters.
+
+\paragraph{Fits.} For each depth we fit $\mathcal G(n,L)\propto n^{\hat\alpha(L)}$ over $n=3$ to $10$. The width exponent is $\hat\alpha=\hat\alpha(8)$; the depth exponent $\hat\beta$ is the slope of $\log\mathcal G$ against $\log L$ for $L=2$ to $8$ at $n=8$. We call a topology depth-dominated if the asymmetry ratio $|\hat\alpha/\hat\beta|$ is below 1 and width-dominated if it is above 1. The growth rate $d\hat\alpha/dL$ is the slope of $\hat\alpha(L)$ for $L=2$ to $8$; $L=1$ is left out because ring's gradient vanishes there.
+
+\paragraph{Runs and statistics.} In the main sweep ($n=2$ to $12$, $L=1$ to $8$, 616 cells) each cell is computed in 20 independent runs with seeds 0 to 19, each estimating the variance from 50 random parameter vectors, and we report bootstrap means over runs \citep{efronBootstrapMethods1994}. The heavy-hex sweep measured on qubit~1 (Section~\ref{sec:q1}), the path variants ($n=2$ to $10$) and the three pre-specified cases ($n=2$ to $12$) use the same protocol. The path variants were first run with 30 parameter vectors in a single run per cell; the fits of Section~\ref{sec:lightcone} and the pre-specified predictions were made on those runs, and Table~\ref{tab:main} reports the repeat at full sample size. We give 95\% intervals for every growth rate by a parametric bootstrap: each cell's variance is redrawn from a log-normal distribution with its standard error across runs, and the rate is refitted, 2000 times. The same seeds are used for every topology, so the cases are not statistically independent of each other. The noisy sweep ($n=2$ to $6$; 1120 noisy cells and 280 paired noiseless cells) applies depolarizing or amplitude-damping noise to every qubit after every layer at rates $10^{-3}$ and $10^{-2}$, with the same seeds as a paired noiseless baseline. \citet{wangNoiseinducedBarrenPlateaus2021} analyse local Pauli noise placed before and after each layer; our placement is simpler, one channel after each layer, and amplitude damping lies outside their Pauli-noise setting. Simulations use PennyLane 0.44 \citep{bergholmPennyLaneAutomaticDifferentiation2022}.
+
+\paragraph{Use of AI tools.} The author used Claude (Anthropic) to help write and debug the simulation and analysis code, produce the figures, and draft and edit the text. The author reviewed and verified all code, results and text and takes full responsibility for the content.
+
+% =====================================================================
+\section{Width sensitivity grows with depth at different rates}
+\label{sec:groups}
+
+At $L=1$ the width exponent is close to zero for every topology except ring (Fig.~\ref{fig:alpha}). With depth it becomes more negative at rates that differ by more than a factor of twenty (Table~\ref{tab:main}). Brick barely changes. Linear and heavy-hex measured on qubit~0 grow at $-0.136$ and $-0.300$. Chord-chain, star and all-to-all grow at $-0.443$ to $-0.449$, equal within their intervals although their CNOT counts per layer at $n=8$ are 9, 7 and 28. Path-2 to path-5 grow at $-0.342$ to $-0.428$, faster the farther the second partner of qubit~0 sits along the chain.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_alpha_vs_depth.pdf}
+\caption{(a) Width exponent $\hat\alpha(L)$ of the first-parameter gradient variance, fitted over $n=3$ to $10$ at each depth, for the seven main topologies measured on qubit 0. Ring is not shown at $L=1$, where its variance is exactly zero (Theorem~\ref{thm:ring}). (b) Growth rate $d\hat\alpha/dL$, the slope of $\hat\alpha(L)$ over $L=2$ to $8$.}
+\label{fig:alpha}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Scaling exponents of the first-parameter gradient variance (noiseless). $\rho$: direct partners of the measured qubit per layer. $w_3$: fraction of 8 qubits inside the measured qubit's backward light cone after three layers. $\hat\alpha$: width exponent at $L=8$ ($n=3$ to $10$). $\hat\beta$: depth exponent at $n=8$ ($L=2$ to $8$). Intervals are 95\% parametric-bootstrap intervals. All rows use 20 runs of 50 samples per cell. The last block holds the three pre-specified cases of Section~\ref{sec:prereg}.}
+\label{tab:main}
+\begin{tabular}{lrrrrrr}
+\toprule
+Case & $\rho$ & $w_3$ & $\hat\alpha$ & $\hat\beta$ & $|\hat\alpha/\hat\beta|$ & $d\hat\alpha/dL$ [95\% interval]\\
+\midrule
+Brick$^{a}$ & $\tfrac12$ & 0.50 & $-0.12$ & $-0.72$ & 0.17 & $-0.022$ [$-0.033$, $-0.011$]\\
+Linear & 1 & 0.50 & $-0.77$ & $-1.61$ & 0.48 & $-0.136$ [$-0.149$, $-0.122$]\\
+Heavy-hex, qubit 0 & 1 & 0.75 & $-1.69$ & $-2.16$ & 0.78 & $-0.300$ [$-0.315$, $-0.283$]\\
+Path-2 & 2 & 0.75 & $-1.96$ & $-2.24$ & 0.87 & $-0.342$ [$-0.357$, $-0.327$]\\
+Path-3 & 2 & 0.88 & $-2.24$ & $-2.41$ & 0.93 & $-0.382$ [$-0.398$, $-0.366$]\\
+Path-4 & 2 & 1.00 & $-2.48$ & $-2.54$ & 0.98 & $-0.422$ [$-0.440$, $-0.404$]\\
+Path-5 & 2 & 1.00 & $-2.54$ & $-2.53$ & 1.00 & $-0.428$ [$-0.448$, $-0.408$]\\
+Path-$n/2$$^{b}$ & 2 & 1.00 & $-2.55$ & $-2.54$ & 1.01 & $-0.443$ [$-0.463$, $-0.425$]\\
+Star & $n-1$ & 1.00 & $-2.72$ & $-2.55$ & 1.07 & $-0.443$ [$-0.464$, $-0.422$]\\
+All-to-all & $n-1$ & 1.00 & $-2.70$ & $-2.53$ & 1.07 & $-0.447$ [$-0.468$, $-0.426$]\\
+Chord-chain & 2 & 1.00 & $-2.55$ & $-2.57$ & 0.99 & $-0.449$ [$-0.468$, $-0.432$]\\
+Heavy-hex, qubit 1 & 3 & 1.00 & $-3.43$ & $-2.43$ & 1.41 & $-0.590$ [$-0.608$, $-0.573$]\\
+\midrule
+Ring & 2 & 1.00 & $-3.93$ & $-0.64$ & 6.19 & $-0.104$ [$-0.126$, $-0.082$]\\
+\midrule
+Grid, qubit 0 & 2 & 1.00 & $-2.35$ & $-2.43$ & 0.97 & $-0.414$ [$-0.432$, $-0.394$]\\
+Heavy-hex, qubit 2 & 2 & 0.88 & $-3.33$ & $-1.75$ & 1.91 & $-0.523$ [$-0.541$, $-0.504$]\\
+Grid, qubit 1 & 3 & 1.00 & $-3.62$ & $-2.44$ & 1.49 & $-0.593$ [$-0.610$, $-0.575$]\\
+\bottomrule
+\end{tabular}
+
+\smallskip\footnotesize $^{a}$Brick gives qubit 0 one partner in every second layer. $^{b}$Assembled from cells of path-2 to path-5 (Section~\ref{sec:setup}); not an independent case.
+\end{table}
+
+The ordering follows how the measured qubit is coupled rather than gate count. Brick gives qubit~0 one partner every second layer ($\rho=\tfrac12$), linear and heavy-hex one partner per layer, and the other topologies two or more. Partner count separates the groups but does not fix the rate inside them: linear and heavy-hex both have one partner, yet heavy-hex grows more than twice as fast. Ring is an exception: it has two partners but grows at only $-0.104$, because its $\hat\alpha$ is already $-3.27$ at $L=2$ and changes little after that. At $L=1$ its first-parameter gradient vanishes identically (Theorem~\ref{thm:ring}, Appendix~\ref{app:ring}), but that depth lies outside the fitted range, so the theorem does not explain the slow growth; we leave ring as an unexplained exception and state the partner rule without it:
+
+\begin{conjecture}
+\label{conj:partners}
+For hardware-efficient $RY$ circuits with cost $\langle Z_m\rangle$, excluding the ring, topologies in which the measured qubit $m$ has at least two direct two-qubit partners per layer have a faster growth rate $|d\hat\alpha/dL|$ than topologies in which it has at most one.
+\end{conjecture}
+
+All twelve cases agree with the conjecture, and the intervals of the slowest multi-partner case (path-2, $-0.342$) and the fastest one-partner case (heavy-hex on qubit~0, $-0.300$) do not overlap. We found the rule by looking at the eleven qubit-0 cases, so those cases do not test it; the three cases of Section~\ref{sec:prereg} do.
+
+% =====================================================================
+\section{Early light-cone coverage fits the twelve cases}
+\label{sec:lightcone}
+
+A qubit with more partners spreads its observable onto more qubits per layer, so the partner rule should be read against the light cone. The light cone needs no simulation. We propagate the support of $Z_m$ backwards through the $L$ entangling blocks in gate order, adding both qubits of any two-qubit gate that touches the support, and record the fraction $w_L$ of an $n$-qubit register it covers. Linear measured on qubit~0 gains one qubit per layer; star and all-to-all cover every qubit after one layer; heavy-hex on qubit~0 covers 2, 4 and 6 of 8 qubits after one, two and three layers. This support-based count ignores that $Z$ commutes with CNOT controls and with CZ, so it is an upper bound on the exact operator support; the code for it is part of the published analysis.
+
+We fit each candidate predictor directly to the twelve growth rates (Table~\ref{tab:fits}). These fits, and Fig.~\ref{fig:lightcone}, use the original single-run path variants, because the pre-specified predictions of Section~\ref{sec:prereg} were made from them; refitting with the repeated path variants of Table~\ref{tab:main} gives $R^2=0.88$ (leave-one-out $0.80$) for three-layer coverage and $0.71$ ($0.49$) for the partner rule. Light-cone coverage after one layer explains little ($R^2=0.40$). Coverage after three or four layers explains 80\% to 85\%, with leave-one-out $R^2$ of $0.74$ to $0.76$ at $n=8$ (Fig.~\ref{fig:lightcone}a). The partner rule explains 74\%, with leave-one-out $0.53$ (Fig.~\ref{fig:lightcone}b). Over the bootstrap replicates of the rates, the $R^2$ of three-layer coverage lies between $0.71$ and $0.89$ and that of the partner rule between $0.62$ and $0.79$, so the two are comparable. We chose the three-layer, eight-qubit version after comparing the eight variants in Table~\ref{tab:fits}; that choice is itself fitted to these data. Seven of the twelve cases have full coverage ($w_3=1$) yet span $-0.42$ to $-0.59$, so the fit mainly separates groups rather than ordering cases within them. The five path variants are also not independent of each other: they share the random seeds, the clamp makes some of them identical at small $n$ (for example, path-3, path-4 and path-5 all equal path-2 at $n=3$), and path-$n/2$ is assembled entirely from cells of the other four. Dropping all five leaves seven cases with $R^2=0.91$ and leave-one-out $0.80$ for three-layer coverage; dropping only path-$n/2$, with the repeated path runs, gives $0.88$ ($0.79$) for three-layer coverage and $0.70$ ($0.47$) for the partner rule.
+
+\begin{table}[t]
+\centering
+\caption{Predictors of $d\hat\alpha/dL$, each fitted by linear regression to the twelve cases above the ring in Table~\ref{tab:main}, with the path variants from their original single runs. LOO: leave-one-out $R^2$. Last column: prediction for heavy-hex measured on qubit 1 from a fit to the other eleven cases (observed $-0.590$).}
+\label{tab:fits}
+\begin{tabular}{lrrr}
+\toprule
+Predictor & $R^2$ & LOO & qubit 1 predicted\\
+\midrule
+Partner rule ($\rho\ge2$ vs $\rho\le1$) & 0.74 & 0.53 & $-0.431$\\
+Light-cone coverage, $n=8$, $L=1$ & 0.40 & 0.12 & $-0.310$\\
+Light-cone coverage, $n=8$, $L=2$ & 0.70 & 0.55 & $-0.361$\\
+Light-cone coverage, $n=8$, $L=3$ & 0.85 & 0.76 & $-0.457$\\
+Light-cone coverage, $n=8$, $L=4$ & 0.80 & 0.74 & $-0.425$\\
+Light-cone coverage, $n=10$, $L=1$ & 0.32 & 0.01 & $-0.307$\\
+Light-cone coverage, $n=10$, $L=2$ & 0.57 & 0.31 & $-0.338$\\
+Light-cone coverage, $n=10$, $L=3$ & 0.74 & 0.59 & $-0.437$\\
+Light-cone coverage, $n=10$, $L=4$ & 0.82 & 0.74 & $-0.457$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_lightcone.pdf}
+\caption{Growth rate $d\hat\alpha/dL$ with 95\% intervals for the twelve fitted cases (ring excluded), with the path variants from their original single runs, as used for the pre-specified predictions; their intervals use the Gaussian-sample standard error of a 30-sample variance and are approximate. (a) Against the fraction of eight qubits inside the measured qubit's backward light cone after three layers, with the least-squares line through all twelve cases. (b) Against the number of direct partners of the measured qubit. Circles: at most one partner; squares: two or more; diamond: heavy-hex measured on qubit 1.}
+\label{fig:lightcone}
+\end{figure}
+
+Within these twelve cases, the growth rate tracks how early the light cone fills the register rather than its width at the depth being measured. A model in which $\log\mathcal G$ depends only on the current light-cone width, with a separate coefficient at each depth shared by all cases, fits the variances themselves well ($R^2=0.83$ over 768 cells) but returns nearly the same growth rate, $-0.33$ to $-0.39$, for every case. Light-cone width at the current depth tracks how small the gradient is, as the bounds of \citet{uvarovBarrenPlateausCost2021} and \citet{letcherTightEfficientGradient2024} lead one to expect; how quickly the cone fills in the first few layers tracks, in these cases, how fast width sensitivity grows. Section~\ref{sec:prereg} shows that this relation does not carry over to new measured qubits.
+
+The predictor has two blind spots. Brick and linear both cover half of eight qubits after three layers, yet their rates differ ($-0.022$ and $-0.136$). And ring covers every qubit after one layer but grows slowly. At $L=1$ its first-parameter gradient vanishes identically even though every qubit lies in the light cone (Theorem~\ref{thm:ring}), so membership in the light cone is necessary but not sufficient for the gradient to depend on a qubit.
+
+% =====================================================================
+\section{A within-circuit test: moving the measured qubit}
+\label{sec:q1}
+
+Both predictors refer to the measured qubit, so they predict that the same circuit behaves differently when measured elsewhere. We repeated the heavy-hex sweep with cost $\langle Z_1\rangle$ and the gradient taken with respect to the first-layer angle on qubit~1, which has three partners for $n\ge4$ (two at $n=3$). Measured on qubit~0, the same runs reproduce Table~\ref{tab:main} exactly.
+
+Measured on qubit~1, $d\hat\alpha/dL=-0.590$ (interval $-0.608$ to $-0.573$) and the asymmetry ratio is $1.41$, against $-0.300$ and $0.78$ on qubit~0. The circuit moves from depth-dominated to width-dominated. Fitted on the other eleven cases, three-layer light-cone coverage predicts $-0.457$ and the partner rule $-0.431$ (Table~\ref{tab:fits}): both get the direction right, but they predict a change from qubit~0 of $-0.157$ and $-0.131$ against an observed $-0.290$, so they capture only about half of it. Qubit~1's light cone covers the full eight-qubit register after three layers, as do those of the global topologies, yet it grows faster than any of them.
+
+The regime is predicted correctly. Across the eleven qubit-0 cases, with the path variants from their original single runs, the asymmetry ratio is close to linear in the growth rate (Fig.~\ref{fig:classifier}): ratio $=0.154-2.194\,d\hat\alpha/dL$ ($R^2=0.931$, $p=1.6\times10^{-6}$), with most of the fit coming from the separation between groups. This is the line used for the pre-specified regime predictions of Section~\ref{sec:prereg}; with the repeated path runs of Table~\ref{tab:main} it becomes $0.173-1.953\,d\hat\alpha/dL$ ($R^2=0.985$). Feeding in the light-cone prediction of $-0.457$ gives a ratio of $1.16$, on the width-dominated side, against $1.41$ observed; for heavy-hex on qubit~0 the same chain (predicted rate $-0.284$) gives $0.78$, against the observed $0.78$. Because the ratio and the rate come from the same fitted curves, the linear relation itself is partly built in, and we use it only to translate a predicted rate into a regime.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\linewidth]{fig_classifier_q1.pdf}
+\caption{Asymmetry ratio against $d\hat\alpha/dL$. The line is fitted to the eleven qubit-0 cases, with the path variants from their original single runs (the line used for the pre-specified regime predictions); the diamond is heavy-hex measured on qubit 1, which was not used in the fit and lies outside the fitted range (shaded).}
+\label{fig:classifier}
+\end{figure}
+
+% =====================================================================
+\section{A test on three cases fixed in advance}
+\label{sec:prereg}
+
+The qubit-1 case was left out of the fits, but it had been simulated before the predictors were chosen, and the three-layer predictor was selected among the variants of Table~\ref{tab:fits} with all twelve cases in view. It is therefore not a clean test. We fixed three new cases and wrote down numerical predictions before simulating any of them: heavy-hex measured on qubit~2 (one partner for $n\le4$, two for $n\ge5$, $w_3=0.875$), and the grid of Section~\ref{sec:setup} measured on its corner qubit~0 and its edge qubit~1 (both $w_3=1$). The predicted rates come from the two linear fits on the twelve cases (Table~\ref{tab:fits}), and the predicted regime from the ratio--rate line of Section~\ref{sec:q1}. The predictions were saved in a file dated 19 November 2026 with SHA-256 hash \texttt{35dd8ff8b6a6564c\allowbreak abea72cb9d5437aa\allowbreak 4fb5381a16510dd4\allowbreak 41f6d87de362210b} (file in the code repository). The date was recorded by the author and not by a third party, so we call the predictions pre-specified rather than pre-registered. The cases were then run with the main-sweep protocol, together with heavy-hex on qubits~0 and~1 as a consistency check, which reproduced the earlier rates exactly. No pass criterion was fixed in advance. We judge each prediction against the fit's own 95\% prediction interval, which includes the scatter of the twelve fitted cases about the line, and against a baseline that predicts the mean rate of the twelve cases ($-0.374$).
+
+\begin{table}[t]
+\centering
+\small
+\caption{Pre-specified predictions of $d\hat\alpha/dL$ against the observed rates. Predictions were fixed before the cases were simulated. Observed: rate, with its 95\% parametric-bootstrap interval below. Cone and Partner: prediction of the three-layer light-cone fit and of the partner-rule fit, with the fit's 95\% prediction interval below. Obs.\ ratio: $|\hat\alpha/\hat\beta|$. Predicted regime: from the light-cone fit, with its predicted ratio.}
+\label{tab:prereg}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrl}
+\toprule
+Case & Observed & Cone & Partner & Obs.\ ratio & Predicted regime\\
+\midrule
+Heavy-hex q2 & $-0.523$ & $-0.382$ & $-0.448$ & 1.91 & depth (0.99)\\
+ & \scriptsize[$-0.541$, $-0.504$] & \scriptsize[$-0.531$, $-0.234$] & \scriptsize[$-0.643$, $-0.254$] & & \\
+Grid q0 & $-0.414$ & $-0.474$ & $-0.448$ & 0.97 & width (1.19)\\
+ & \scriptsize[$-0.432$, $-0.394$] & \scriptsize[$-0.625$, $-0.322$] & \scriptsize[$-0.643$, $-0.254$] & & \\
+Grid q1 & $-0.593$ & $-0.474$ & $-0.448$ & 1.49 & width (1.19)\\
+ & \scriptsize[$-0.610$, $-0.575$] & \scriptsize[$-0.625$, $-0.322$] & \scriptsize[$-0.643$, $-0.254$] & & \\
+\midrule
+Mean abs.\ error & & 0.107 & 0.085 & & 1 of 3 correct\\
+\bottomrule
+\end{tabular}
+
+\smallskip\footnotesize Baseline predicting the mean of the twelve fitted rates: mean absolute error 0.135.
+\end{table}
+
+By their own standard, the fits pass: every observed rate lies inside its 95\% prediction interval, and both fits have a smaller mean error than the baseline (0.107 and 0.085 against 0.135; Table~\ref{tab:prereg}). The light-cone errors (0.06 to 0.14) are within the range seen under leave-one-out on the twelve fitted cases, where the largest error was 0.143. The test is weak in what it can show, though. The prediction intervals are about 0.30 wide for the light-cone fit and 0.39 for the partner rule, wider than the whole range of rates among the multi-partner cases ($-0.365$ to $-0.590$), so within that group the fits say little more than that the rate will be fast. The light-cone fit, which explained more of the variation in the twelve cases, had the larger error on the new ones. Its regime prediction was right only for grid qubit~1; heavy-hex qubit~2 is clearly width-dominated although predicted to lie on the depth side, and the grid corner, predicted on the width side, sits at the balance point (ratio 0.97).
+
+The grid pair shows what the coarse predictors miss. Its two measured qubits sit in the same circuit, both have light cones covering all eight qubits after three layers, and both have at least two partners, so both fits must give them the same rate. Their rates differ by 0.18, with non-overlapping intervals, more than the gap of about 0.145 between heavy-hex on qubit~0 and the global topologies. Heavy-hex on qubit~1 and grid on qubit~1, both three-partner qubits with full coverage, grow at the same rate ($-0.590$ and $-0.593$), faster than any topology measured on qubit~0. Adding the three cases to the fits, and leaving out path-$n/2$ (Section~\ref{sec:lightcone}), gives $R^2=0.79$ (leave-one-out 0.71) for three-layer coverage and 0.68 (0.49) for the partner rule.
+
+The qualitative ordering of Conjecture~\ref{conj:partners} holds. All three new cases have two or more partners, and all three grow faster than every case with at most one ($-0.300$ or slower). This is a one-sided check, since none of the new cases has a one-partner measured qubit.
+
+After seeing these results we noticed that, within heavy-hex and grid, the rate rises with the measured qubit's number of partners: one partner gives $-0.300$, two give $-0.414$ and $-0.523$, three give $-0.590$ and $-0.593$. This is a post-hoc pattern in five cases from two coupling maps, and star and all-to-all, where qubit~0 has seven partners at $n=8$ but grows at only $-0.44$, show that the count alone cannot be the rule. We report it as a hypothesis for a future test, not as a finding.
+
+% =====================================================================
+\section{Limits of the picture}
+\label{sec:limits}
+
+\paragraph{The diagnostic matters.} Averaging the gradient variance of $\langle Z_0\rangle$ over all parameters keeps the ordering of the groups of growth rates, but every topology becomes width-dominated: the asymmetry ratios run from $1.85$ (heavy-hex) to $3.55$ (brick), with ring at $13.1$ (Fig.~\ref{fig:diag}). The depth-dominated regime is therefore a property of the first-parameter diagnostic, the quantity our analysis addresses. Claims that one axis is safer than the other should name the diagnostic they rest on. The regime boundary is also sensitive to the fit range: fitting the width exponent over $n=3$ to $12$ instead of $3$ to $10$ puts star and all-to-all exactly at the balance point (ratios $0.99$ and $1.00$), and the width fits for brick and linear are poor ($R^2=0.60$ and $0.71$) because their exponents are close to zero.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_diagnostic_robustness.pdf}
+\caption{(a) Asymmetry ratio and (b) growth rate $d\hat\alpha/dL$ for three diagnostics: the first parameter with cost $\langle Z_0\rangle$, all parameters with cost $\langle Z_0\rangle$, and all parameters with the average of local costs $\frac1n\sum_i\langle Z_i\rangle$.}
+\label{fig:diag}
+\end{figure}
+
+\paragraph{Noise is small next to topology.} At a realistic rate of $10^{-3}$ per qubit per layer, depolarizing noise lowers gradient variance by at most 8.3\% anywhere in the noisy grid, and amplitude damping by at most 4.4\%. In the same grid, at $n=6$ and $L=8$, the variance differs by a factor of 8.9 across topologies. At $10^{-2}$ the drop at $n=6$, $L=8$ is 16\% to 58\%, largest for ring and the global topologies, and depolarizing noise is about $1.6$ times as damaging as amplitude damping in every topology. In no cell did noise raise the variance by more than 0.5\%. The noise model adds one channel per qubit per layer regardless of the number of gates, so it does not penalise gate-heavy topologies such as all-to-all.
+
+\paragraph{Richer rotations and larger sizes.} With $RX$-$RY$-$RZ$ rotations the ordering of the groups is kept, but every non-ring topology moves toward width-dominance, and heavy-hex crosses the balance line (ratio $0.78\to1.09$). In that sweep, which extends to $n=16$, the width exponent of heavy-hex is stable ($-3.11$ fitted for $n\le10$, $-2.97$ for $n\le16$) and that of linear weakens ($-1.61$ to $-1.09$). For star, all-to-all and ring the exponents fitted up to $n=16$ are much steeper than those up to $n=10$ ($-5.1$ to $-5.6$ against $-3.7$ to $-4.2$), which suggests that their decay is not a power law in $n$ over this range (we did not fit the curvature directly); we do not use them.
+
+\paragraph{Downstream training depends on the problem.} We trained variational eigensolvers for the transverse-field Ising model with 24 parameters, as a wide circuit ($n=8$, $L=3$) or a deep one ($n=4$, $L=6$), with Adam for 300 steps and 15 seeds. With chain couplings, wide circuits never beat deep ones in absolute energy error, and the penalty is largest for heavy-hex ($0.79$) and star ($0.73$). With couplings on the heavy-hex edges, these fall to $0.13$ and $0.055$, chord-chain ($0.56$) and ring ($0.34$) incur the largest, and the order of the six penalties is barely preserved (Spearman $0.26$, $p=0.62$; all-to-all was not trained). Normalised by the ground-state energy, the order is the same, but on the heavy-hex Hamiltonian the wide brick circuit does slightly better than the deep one ($-0.004$, $p=0.014$). Neither predictor of Section~\ref{sec:lightcone} nor any single-topology ranking predicts these penalties. Because the wide and deep circuits solve problems of different size, this comparison is indicative only.
+
+% =====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+The light-cone bounds of \citet{uvarovBarrenPlateausCost2021} and \citet{letcherTightEfficientGradient2024} explain why local costs avoid barren plateaus in shallow circuits. It is tempting to read the depth--width trade-off off the same light cone, and on the twelve cases we started from, early light-cone coverage does fit the growth rate well. The test on cases fixed in advance shows what this fit is worth outside those cases. Its predictions are consistent with its own uncertainty and better than guessing the average, but that uncertainty is as large as the spread of rates it is meant to resolve. Coverage after a few layers separates broad groups of topologies; it cannot distinguish measured qubits whose cones fill the register equally fast, and those qubits can differ in rate as much as different topologies do. A high in-sample $R^2$ on twelve cases, five of them variants of one circuit, overstated how precise the predictor is.
+
+Three practical points are supported by all the cases we ran. First, gate count is a poor proxy: star and all-to-all differ fourfold in CNOTs per layer but grow at the same rate. Second, on hardware with a fixed coupling map, the choice of measured qubit is a design variable. In our heavy-hex and grid circuits, a cost on a qubit with more partners made width more costly as the circuit deepened, and on the grid the edge qubit is clearly width-dominated while the corner sits at the balance point. Third, a measured qubit with two or more partners grew faster than one with at most one in every case we ran, including the three that were fixed in advance; this rule ranks cases rather than predicting their rates.
+
+We do not have a derivation of the growth rate. The bounds above control the size of the gradient at fixed depth, and a route to the rate might go through the Lie-algebraic theory of \citet{ragoneLieAlgebraicTheory2024}; \citet{wiersemaClassificationDynamical2023} classify dynamical Lie algebras separately for open and periodic chains, so the algebra can depend on the entangling topology. Whether the algebra, or some finer property of the measured qubit's neighbourhood than its light-cone coverage, explains the dependence on the measured qubit is open. A direct next step is to test finer, still cheap predictors against the grid pair: the exact operator support rather than our support-based upper bound, the tight bounds of \citet{letcherTightEfficientGradient2024}, and the estimators of \citet{nappQuantifyingBarrenPlateau2022} and \citet{heyraudEfficientEstimationTrainability2023}. We did not do so here.
+
+\paragraph{Limitations.} All results are numerical, for $n\le12$ in the main sweep, $n\le10$ for the path variants, and $L\le8$, with all width exponents fitted over $n=3$ to $10$, with single-qubit $RY$ rotations in the main sweep. The test on cases fixed in advance has three cases from two coupling maps, none with a one-partner measured qubit; no pass criterion was fixed in advance, and the date of the predictions is recorded only by the author. All cases share the same random seeds, so their intervals are not independent, and path-$n/2$ duplicates the other path variants. The width exponent is fitted as a power law in $n$ over $n=3$ to $10$, and Section~\ref{sec:limits} shows that the fit range matters near the regime boundary. The heavy-hex subgraphs are trees up to $n=15$; only the $n=16$ subgraph of the rotation sweep contains a hexagon. The downstream task uses two Hamiltonians and compares problems of different size.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+For the first-parameter gradient of a local cost in hardware-efficient circuits, the rate at which width sensitivity grows with depth varies more than twentyfold across topologies and, within one circuit, with the choice of measured qubit. Early light-cone coverage and a partner rule fit this rate on the cases they were built from. On three cases fixed in advance their predictions stayed within their prediction intervals and beat the average, but those intervals are too wide to resolve rates within the multi-partner group, and two qubits of one grid circuit that both predictors treat alike differ by 0.18. The qualitative rule that multi-partner qubits grow faster held in every case. The depth-dominated regime is specific to this diagnostic, realistic noise is minor next to topology, and downstream training penalties depend on the problem as well as the topology.
+
+% =====================================================================
+\section*{Declarations}
+\paragraph{Funding.} This research received no specific grant from any funding agency in the public, commercial or not-for-profit sectors.
+\paragraph{Competing interests.} The author declares no competing interests.
+\paragraph{Ethics approval and consent.} Not applicable.
+\paragraph{Consent for publication.} Not applicable.
+\paragraph{Author contributions.} S.G. is the sole author and carried out all parts of the work.
+\paragraph{Data availability.} All raw simulation results are available at \url{https://github.com/souvikg23/tradeoff}.
+\paragraph{Code availability.} All code and the scripts that compute every number and figure in this paper, including the light-cone analysis, the pre-specified predictions with their SHA-256 hash, and the scoring script, are available at \url{https://github.com/souvikg23/tradeoff}.
+
+\appendix
+% =====================================================================
+\section{Exact zero gradient for the ring at depth one}
+\label{app:ring}
+
+The ring entangling block is $U^{\rm ring}_{\rm ent}={\rm CNOT}(n{-}1,0)\prod_{i=0}^{n-2}{\rm CNOT}(i,i{+}1)$, where the product is applied in increasing $i$.
+
+\begin{theorem}
+\label{thm:ring}
+For the ring topology at $L=1$ with cost $\langle Z_0\rangle$, $\partial C/\partial\theta_{1,0}=0$ for all $\boldsymbol\theta$, so $\mathcal G(n,1)=0$ for all $n\ge2$.
+\end{theorem}
+
+\begin{proof}
+We conjugate $Z_0$ by $U^{\rm ring}_{\rm ent}$ in the Heisenberg picture, using that $Z$ on a CNOT control is unchanged and $Z$ on a target becomes $Z_cZ_t$ \citep[Ch.~10]{nielsenQuantumComputationQuantum2000}. The last gate applied, CNOT$(n{-}1,0)$, maps $Z_0\mapsto Z_{n-1}Z_0$. The chain gates CNOT$(n{-}2,n{-}1)$ down to CNOT$(1,2)$ each add one $Z$ factor, giving $Z_0Z_1\cdots Z_{n-1}$. Finally CNOT$(0,1)$ maps $Z_1\mapsto Z_0Z_1$, and $Z_0^2=I$ removes qubit 0:
+\begin{equation}
+(U^{\rm ring}_{\rm ent})^\dagger Z_0\, U^{\rm ring}_{\rm ent}=Z_1Z_2\cdots Z_{n-1}.
+\end{equation}
+Since the rotation layer factorises over qubits and acts on $|0\rangle^{\otimes n}$, $C(\boldsymbol\theta)=\prod_{i=1}^{n-1}\cos\theta_{1,i}$, which does not depend on $\theta_{1,0}$.
+\end{proof}
+
+The simulated variance at $L=1$ is below $2\times10^{-33}$ for every $n$, numerically zero. The theorem concerns one parameter at one depth; averaged over all parameters the ring gradient is non-zero at $L=1$.
+
+% =====================================================================
+\section{Expressivity, kernel rank and quantum Fisher information}
+\label{app:expr}
+
+We also computed the effective rank of a 64-point data kernel, state expressivity against the Haar distribution, and an effective dimension in the sense of \citet{abbasEffectiveDimensionMachine2021}. For the effective dimension we replace the classical Fisher information of \citet{abbasEffectiveDimensionMachine2021} by the quantum Fisher information in its block-diagonal approximation \citep{stokesQuantumNaturalGradient2020}, normalise each of 15 sampled matrices to trace $p$, and use $\kappa=M/(2\pi\log M)$ with $M=1000$. With this finite $\kappa$ the quantity divided by $p$ is bounded by $\log(1+\kappa)/\log\kappa\approx1.014$ rather than by 1. These quantities distinguish topologies far less than gradient variance. At $n=8$, $L=8$ the kernel rank is between 63.3 and 63.7 of a maximum of 64 for every topology except star (53.4), and the effective dimension divided by $p=64$ lies between 0.98 and 1.01 for all seven topologies, close to its maximum. Both measures are near saturation, so they cannot rank the topologies; we do not draw conclusions about expressivity from them. The differences in gradient variance studied here are therefore not mirrored by these expressivity measures.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

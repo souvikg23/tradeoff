@@ -38,3 +38,22 @@ The full runs took about 1.5 to 3 hours on 4 Kaggle CPUs. Finished rows are
 skipped on rerun. Note: the resume key does not include the Hamiltonian name
 (VQE) or the sample count (gradient sweep), so write runs with other settings
 to a separate output folder.
+
+## Light-cone analysis and test on cases fixed in advance (Nov–Dec 2026, QMI manuscript)
+
+| Path | Contents |
+|---|---|
+| `numbers/lightcone.py` | Backward light cones from the gate lists; fits of light-cone coverage and the partner rule to d(alpha)/dL; parametric bootstrap intervals. Writes `numbers/lightcone.json` |
+| `numbers/prereg_predictions.py`, `.json`, `.sha256` | Predictions for the three new cases (heavy-hex qubit 2, grid qubit 0, grid qubit 1), written on 2026-11-19 before those cases were simulated. The JSON must not be modified; `sha256sum -c prereg_predictions.sha256` (run inside `numbers/`) checks it. The date is recorded inside the file only; this commit is its first public record |
+| `ansatze.py` (`grid`), `run_heldout_checks.py`, `test_heldout_checks.py` | Grid topology; runner for the path-k rerun (20 runs x 50 samples) and the three new cases; tests |
+| `kaggle/heldout_checks.ipynb`, `kaggle/heldout_docs/` | Kaggle notebook used for those runs, with its brief, change log and test report |
+| `outputs_heldout/` | Results of that run (`code_version = heldout-v1`) |
+| `numbers/heldout_score.py` | Scores the frozen predictions (prediction intervals, mean-rate baseline), path-k rerun, refits. Writes `numbers/heldout_score.json` |
+| `numbers/fig_alpha_qmi.py`, `numbers/figs_qmi.py`, `numbers/effdim_n8L8.json` | Figures of the QMI manuscript; effective dimension at n=8, L=8 recomputed with `metrics.qfim_metrics` |
+| `paper_qmi/` | LaTeX source of the manuscript and the figures it uses |
+
+```bash
+python test_heldout_checks.py             # must print ALL TESTS PASSED
+(cd numbers && sha256sum -c prereg_predictions.sha256)
+python numbers/heldout_score.py           # also rewrites numbers/lightcone.json
+```

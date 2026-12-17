@@ -1,0 +1,15 @@
+PASS  test_1_pathk_gate_for_gate  (0.2s)  165 (label, n, L) circuits identical
+PASS  test_2_grid_edges_and_circuit  (0.0s)  reference from /home/claude/upload_zip/Topology_Handover/numbers/prereg_predictions.py
+PASS  test_3a_paper_topologies_unchanged  (0.2s)  7 topologies x n=2..12 x L=1..3 identical
+PASS  test_3b_regression_grad_measured_qubit  (10.8s)  exact match vs /home/claude/upload_zip/Topology_Handover/code/outputs_reviewer_checks/grad_measured_qubit.csv
+PASS  test_4a_known_answer_n2_L1  (13.1s)  N=2000: G=0.4860; cell G=0.4772
+PASS  test_4b_theta_index_analytic  (0.5s)  analytic + numpy-oracle agreement
+PASS  test_5_degree_column  (0.3s)  ok
+PASS  test_6a_defaults_protocol  (0.0s)  536 tasks
+PASS  test_6b_resume_dedup  (0.6s)  ok
+PASS  test_6c_partial_cell_no_duplicates  (0.3s)  ok
+PASS  test_7_failures_recorded  (0.3s)  ok
+PASS  test_8_analyze  (1.0s)  ok
+
+Total 27.4s
+ALL TESTS PASSED
