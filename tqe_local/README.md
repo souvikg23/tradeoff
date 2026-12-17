@@ -48,8 +48,11 @@ to a separate output folder.
 | `ansatze.py` (`grid`), `run_heldout_checks.py`, `test_heldout_checks.py` | Grid topology; runner for the path-k rerun (20 runs x 50 samples) and the three new cases; tests |
 | `kaggle/heldout_checks.ipynb`, `kaggle/heldout_docs/` | Kaggle notebook used for those runs, with its brief, change log and test report |
 | `outputs_heldout/` | Results of that run (`code_version = heldout-v1`) |
-| `numbers/heldout_score.py` | Scores the frozen predictions (prediction intervals, mean-rate baseline), path-k rerun, refits. Writes `numbers/heldout_score.json` |
-| `numbers/fig_alpha_qmi.py`, `numbers/figs_qmi.py`, `numbers/effdim_n8L8.json` | Figures of the QMI manuscript; effective dimension at n=8, L=8 recomputed with `metrics.qfim_metrics` |
+| `numbers/heldout_score.py` | Scores the frozen predictions (prediction intervals, mean-rate baseline), path-k rerun, refits, the 7-case fit, both ratio–rate lines and the heavy-hex qubit-0 in-sample prediction. Writes `numbers/heldout_score.json`. Its `cases` block keeps the first comparison against the observed intervals (all six miss); the paper explains why it uses prediction intervals instead |
+| `numbers/fig_alpha_qmi.py`, `numbers/figs_qmi.py` | Figures 1–4 of the QMI manuscript |
+| `numbers/effdim_n8L8.py`, `.json` | Effective dimension at n=8, L=8 (Appendix B), recomputed with `metrics.qfim_metrics` defaults (one run, seed 0, 15 samples, M=1000). The older `eff_dim` values in `master_dataset.csv` and `numbers.json` (`eff_dim_over_p`, up to 1.09) were produced with a different, undocumented data size (they match M≈200) and are superseded; the paper does not use them |
+| `numbers/window_robust.py` | Growth rates over nine fit windows (n from 3, 4 or 5 to 10; L from 2, 3 or 4 to 8), direction-aware light cone (last block propagated exactly), partner ordering and measured-qubit contrasts per window, nested leave-one-out, baselines. Writes `numbers/window_robust.json` |
+| `numbers/fig_schematic.py`, `numbers/fig_windows.py` | Topology schematic and window-robustness figure |
 | `paper_qmi/` | LaTeX source of the manuscript and the figures it uses |
 
 ```bash
