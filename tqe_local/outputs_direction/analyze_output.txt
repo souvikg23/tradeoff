@@ -1,0 +1,13 @@
+=== exponents, reference window (alpha over n=3..10, dadl over L=2..8) ===
+                 grid_in0 G_q0 dadl  -0.406  alpha  -2.54  beta  -1.49  ratio  1.70
+              grid_in0 Gall_q0 dadl  -0.342  alpha  -3.46  beta  -1.25  ratio  2.77
+                grid_out1 G_q1 dadl  -0.420  alpha  -2.62  beta  -2.46  ratio  1.06
+             grid_out1 Gall_q1 dadl  -0.419  alpha  -3.63  beta  -1.71  ratio  2.12
+     heavy_hex_true_rev01 G_q0 dadl  -0.191  alpha  -1.15  beta  -1.17  ratio  0.98
+     heavy_hex_true_rev01 G_q1 dadl  -0.405  alpha  -2.39  beta  -2.35  ratio  1.02
+  heavy_hex_true_rev01 Gall_q0 dadl  -0.252  alpha  -2.57  beta  -1.10  ratio  2.34
+  heavy_hex_true_rev01 Gall_q1 dadl  -0.402  alpha  -3.36  beta  -1.55  ratio  2.17
+                   linear G_q0 dadl  -0.136  alpha  -0.77  beta  -1.61  ratio  0.48
+                linear Gall_q0 dadl  -0.134  alpha  -1.79  beta  -0.93  ratio  1.93
+               linear_in0 G_q0 dadl  -0.141  alpha  -0.85  beta  -1.00  ratio  0.84
+            linear_in0 Gall_q0 dadl  -0.160  alpha  -1.95  beta  -0.87  ratio  2.23
