@@ -33,8 +33,10 @@ for t in TOP:
     c, m = style(t); xj = xc[t] + (rng.uniform(-0.015, 0.015) if t not in ('hh_q1',) else 0)
     a.errorbar(xj, obs[t], yerr=err(t), fmt='none', ecolor=c, elinewidth=1, capsize=0, zorder=2)
     a.scatter(xj, obs[t], s=34, c=c, marker=m, edgecolor='white', linewidth=1.1, zorder=3)
-for t, dx, dy in (('brick', 6, 2), ('linear', 6, -4), ('heavy_hex_true', 6, -2), ('hh_q1', -70, -3)):
-    a.annotate(NAME[t], (xc[t], obs[t]), xytext=(dx, dy), textcoords='offset points', fontsize=7.5, color='#333')
+for t, dx, dy in (('brick', 10, 8), ('linear', 12, -16), ('heavy_hex_true', -14, -22), ('hh_q1', -72, -3)):
+    a.annotate(NAME[t], (xc[t], obs[t]), xytext=(dx, dy), textcoords='offset points', fontsize=7.5, color='#333',
+               arrowprops=None if t == 'hh_q1' else dict(arrowstyle='-', color='#999', lw=0.6), ha='left' if dx > 0 else 'right')
+a.text(0.985, -0.30, 'seven cases\nat full coverage', fontsize=7, color='#555', ha='right')
 a.set_xlim(0.42, 1.08); a.set_ylim(lo, hi)
 a.set_xlabel('fraction of 8 qubits in the light cone after 3 layers'); a.set_ylabel(r'observed $d\hat\alpha/dL$')
 a.set_title(f"(a) early light cone: $R^2$ = {fa['r2']:.2f} (LOO {fa['loo_r2']:.2f})", fontsize=9, loc='left')
@@ -49,7 +51,7 @@ for t in TOP:
 b.set_xticks([1, 2, 3, 4]); b.set_xticklabels([r'$\leq 1$', '2', '3', r'$n{-}1$'])
 b.set_xlim(0.5, 5.3); b.set_ylim(lo, hi)
 b.set_xlabel(r'direct partners $\rho$ of the measured qubit per layer'); b.set_ylabel(r'observed $d\hat\alpha/dL$')
-b.set_title(f"(b) partner count: $R^2$ = {fb['r2']:.2f} (LOO {fb['loo_r2']:.2f})", fontsize=9, loc='left')
+b.set_title(f"(b) partner rule: $R^2$ = {fb['r2']:.2f} (LOO {fb['loo_r2']:.2f})", fontsize=9, loc='left')
 h = [plt.Line2D([], [], ls='', marker='o', color=C1, label=r'$\rho\leq 1$'),
      plt.Line2D([], [], ls='', marker='s', color=C2, label=r'$\rho\geq2$'),
      plt.Line2D([], [], ls='', marker='D', color=C3, label='heavy-hex, qubit 1')]
@@ -71,6 +73,6 @@ a.scatter(q1x := N['q1check']['G_q1']['dadl'], q['obs'], s=46, c=C3, marker='D',
 a.annotate(f"qubit 1 (not fitted)\nobserved {q['obs']:.2f}", (q1x, q['obs']), xytext=(-6, -75), textcoords='offset points', fontsize=7.5, color='#333')
 a.text(-0.64, 0.12, 'outside fitted range', fontsize=7, color='#777')
 a.set_xlim(-0.65, 0.0); a.set_xlabel(r'$d\hat\alpha/dL$'); a.set_ylabel(r'asymmetry ratio $|\hat\alpha/\hat\beta|$')
-a.set_title(f"fit on 11 qubit-0 topologies, $R^2$ = {c['r2']:.2f}", fontsize=8.5, loc='left')
+a.set_title(f"fit on 11 qubit-0 cases, $R^2$ = {c['r2']:.2f}", fontsize=8.5, loc='left')
 fig.savefig(os.path.join(FD, 'fig_classifier_q1.pdf')); plt.close(fig)
 print('wrote', FD)

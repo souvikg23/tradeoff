@@ -33,6 +33,9 @@ for j, (k, lab) in enumerate([('main', r'first parameter, $\langle Z_0\rangle$')
 for a, tt in zip(ax, [r'(a) Asymmetry ratio $|\hat\alpha/\hat\beta|$', r'(b) Growth rate $d\hat\alpha/dL$']):
     a.set_xticks(x); a.set_xticklabels([LAB2[t] for t in T], rotation=40, ha='right'); a.set_title(tt)
 ax[0].set_yscale('log'); ax[0].axhline(1, ls='--', c='gray', lw=1)
+from matplotlib.ticker import FixedLocator, FixedFormatter
+ax[0].set_ylim(0.1, 20); ax[0].yaxis.set_major_locator(FixedLocator([0.1, 0.2, 0.5, 1, 2, 5, 10, 20]))
+ax[0].yaxis.set_major_formatter(FixedFormatter(['0.1', '0.2', '0.5', '1', '2', '5', '10', '20'])); ax[0].yaxis.set_minor_locator(FixedLocator([]))
 h, l = ax[0].get_legend_handles_labels()
 fig.legend(h, l, loc='lower center', ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.01))
 fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(f'{FD}/fig_diagnostic_robustness.pdf'); print('fig4 ok')

@@ -141,3 +141,28 @@ for k, v in pi.items():
     print(f"  {k}: resid sd {v['resid_sd']:.3f}, LOO |err| max {v['loo_abs_max']:.3f} mean {v['loo_abs_mean']:.3f}")
     for c, d in v['cases'].items(): print(f"     {c:8s} pred {d['pred']:.3f} PI [{d['pi95'][0]:.3f},{d['pi95'][1]:.3f}] obs {d['obs']:.3f} inside={d['inside']}")
 print('no path_half, 11 cases new path data:', res['fit_11_no_pathhalf_newpathk']); print('14 cases:', res['fit_14_no_pathhalf'])
+
+# (F) Numbers quoted in the paper that are not stored elsewhere.
+# 7-case fit: drop all five path variants (original data).
+k7 = [t for t in LC.TOP if not t.startswith('path_')]
+x7 = np.array([x_cone[t] for t in k7]); y7 = np.array([LC.out['dadl'][t] for t in k7]); f7 = stats.linregress(x7, y7)
+res['fit_7_no_path'] = dict(r2=f7.rvalue ** 2, loo_r2=LC.loo_r2(x7, y7))
+# ratio-rate line on the 11 qubit-0 cases, with the original and with the repeated path data
+N = json.load(open(os.path.join(HERE, 'numbers.json')))
+q0 = [t for t in LC.TOP if t != 'hh_q1']
+def ratio_rate(path_source):
+    xs, ys = [], []
+    for t in q0:
+        if t.startswith('path_') and path_source == 'new':
+            tb = table(PKN, t, 'G_q0'); r, _, ratio = dadl(tb)
+        else:
+            src = N['pathk'][t] if t.startswith('path_') else N['main'][t]; r, ratio = src['dadl'], src['ratio']
+        xs.append(r); ys.append(ratio)
+    f = stats.linregress(xs, ys); return dict(intercept=f.intercept, slope=f.slope, r2=f.rvalue ** 2)
+res['ratio_rate_line'] = {'original_path': ratio_rate('old'), 'repeated_path': ratio_rate('new')}
+# in-sample light-cone prediction for heavy-hex qubit 0 from the 11-case fit (qubit 1 excluded)
+k11 = [t for t in LC.TOP if t != 'hh_q1']
+f11 = stats.linregress([x_cone[t] for t in k11], [LC.out['dadl'][t] for t in k11])
+res['hh_q0_pred_from_11'] = f11.intercept + f11.slope * x_cone['heavy_hex_true']
+json.dump(res, open(os.path.join(HERE, 'heldout_score.json'), 'w'), indent=1, default=float)
+print('7-case fit:', res['fit_7_no_path']); print('ratio-rate lines:', res['ratio_rate_line']); print('hh q0 pred (11-case fit):', res['hh_q0_pred_from_11'])
