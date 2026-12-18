@@ -2,13 +2,16 @@
 pass rule. Written before the run. Reads outputs_direction/direction_cells.csv (flipped
 circuits and the linear baseline) and outputs_heldout/heldout_cells.csv (heavy-hex and grid
 baselines). Writes numbers/direction_score.json.
-Usage: python numbers/direction_score.py [--direction-dir DIR]"""
+Usage: python numbers/direction_score.py [--root TQE_LOCAL_DIR] [--direction-dir DIR]
+(--root is needed only when this file is run from a copy outside tqe_local/numbers)"""
 import os, sys, json, hashlib, argparse
 import numpy as np, pandas as pd
 from scipy import stats
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(H)
+ap = argparse.ArgumentParser(); ap.add_argument('--root', default=None); ap.add_argument('--direction-dir', default=None); a = ap.parse_args()
+if a.root: R = os.path.abspath(a.root)
 OLD = os.path.join(R, 'code') if os.path.isdir(os.path.join(R, 'code')) else R
-ap = argparse.ArgumentParser(); ap.add_argument('--direction-dir', default=os.path.join(OLD, 'outputs_direction')); a = ap.parse_args()
+if a.direction_dir is None: a.direction_dir = os.path.join(OLD, 'outputs_direction')
 
 PJ = os.path.join(H, 'prereg_direction.json')
 h = hashlib.sha256(open(PJ, 'rb').read()).hexdigest()

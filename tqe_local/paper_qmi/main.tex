@@ -11,7 +11,7 @@
 \newtheorem{proposition}{Proposition}
 \emergencystretch=2em
 
-\title{How Width Sensitivity Grows with Depth in Hardware-Efficient Variational Circuits: Couplings at the Measured Qubit and a Gate-Set-Dependent Orientation Effect}
+\title{Width Sensitivity in Hardware-Efficient Variational Circuits: Measured-Qubit Couplings, CNOT Orientation and a Pauli-Path Rule Tested in Advance}
 \author{Souvik Ghosh\\[2pt]
 \small Department of Computer Science and Engineering (AI\&ML), School of Engineering,\\
 \small Dayananda Sagar University, Bengaluru, India\\
@@ -23,7 +23,7 @@
 \maketitle
 
 \begin{abstract}
-For a local cost in a hardware-efficient variational circuit, gradient variance falls with both qubit number and depth. We ask how fast its sensitivity to width grows with depth, and what sets that rate. For seven topologies, path variants and a grid with up to 12 qubits, we summarise each case by the slope $d\hat\alpha/dL$ of the fitted width exponent of the gradient for the first-layer angle on the measured qubit, reported over nine fit windows. In all nine, a measured qubit with two or more partners grows faster than any with at most one, except the ring, and one heavy-hex circuit grows 0.20 to 0.60 per layer faster when measured on a three-partner rather than a one-partner qubit. Light-cone coverage fits these rates (nested leave-one-out $R^2$ 0.66 to 0.80) but did not predict three pre-fixed cases better than the multi-partner mean. We then tested CNOT orientation, with predictions committed publicly in advance. Reversing only the gates on the measured qubit, which leaves every coupling count unchanged, passed in two of five cases: the predicted slowing of control-only qubits held, but all three target-only predictions failed. Post-hoc Clifford-sampling checks show the effect is not one of gate direction alone: with RX-RY-RZ instead of RY layers both passing cases reverse sign, and with every CNOT reversed, which is equivalent to measuring $X$ on a $\ket{+}$ input, they nearly vanish. In this exploratory finding, orientation changes the growth rate, but its sign depends on the single-qubit gate set and the measurement basis.
+For a local cost in a hardware-efficient variational circuit, gradient variance falls with qubit number and depth. We study how fast its sensitivity to width grows with depth, $d\hat\alpha/dL$, for fifteen cases on seven topologies, path variants and a grid, by statevector simulation up to 12 qubits and an independent replication by Clifford sampling. The rate depends strongly on the fit window. At small sizes, measured qubits with two or more partners grow faster than those with one, except the ring, whose last entangling block turns the local cost into a global one; in windows that do not overlap, this ordering holds only for $n\le6$ and reverses in deep circuits. Light-cone coverage fits the rates but did not predict three cases fixed in advance better than a group mean. Re-orienting only the CNOTs on the measured qubit, which leaves every coupling count unchanged, changes the rate by up to 0.45 per layer, yet a first pre-specified test passed in two of five cases, and the sign of the effect flips between RY and RX-RY-RZ layers. A Pauli-path rule explains this: under RY layers a Y created by an entangling gate can never be rotated away, while under RX-RY-RZ layers only the weight of the propagated string matters. Its predictions for sixteen new orientation cases on four coupling maps, made public before any simulation, passed in fourteen.
 \end{abstract}
 
 \noindent\textbf{Keywords:} variational quantum circuits; barren plateaus; entangling topology; light cone; hardware-efficient ansatz; trainability
@@ -40,13 +40,26 @@ A practitioner choosing a hardware-efficient ansatz for a fixed parameter budget
 
 We measure this rate for the gradient of the first-layer angle on the measured qubit with a single-qubit cost, across seven topologies, four path variants and a square grid, and ask what sets it. Our contributions are:
 \begin{enumerate}
-\item A measurement across fit windows. The rate depends on the fit window, because the variance stops depending on width beyond a modest size, so we report it over nine fit windows (Section~\ref{sec:groups}). In all nine, every non-ring case whose measured qubit has two or more partners grows faster than every case with at most one; measuring one heavy-hex circuit on a three-partner instead of a one-partner qubit speeds the growth by 0.20 to 0.60 per layer; and the fastest case is always a three-partner measured qubit.
+\item A measurement that is honest about windows. The rate is an effective slope of a finite-size crossover, so it depends on the fit window. We report nine overlapping windows and three that share no cell, and replicate every rate by Clifford sampling with an independent random stream per case (Section~\ref{sec:groups}).
 \item An explanation of the ring exception. The last entangling block maps the measured $Z_0$ to an $(n{-}1)$-qubit $Z$ string at every depth, so the ring's local cost behaves like a global one; its variance decays as about $2^{-n}$ (Section~\ref{sec:ring}).
-\item A test of simulation-free predictors. Light-cone coverage after three layers fits the rates across topologies well. On three cases whose predictions were fixed before simulation, neither it nor a direction-aware light cone added post hoc predicted clearly better than the mean rate of the multi-partner cases, which is what a partner rule predicts (Sections~\ref{sec:lightcone} to~\ref{sec:directed}).
-\item A pre-specified, publicly time-stamped test of CNOT orientation. Reversing only the CNOTs on the measured qubit, which changes neither the coupling graph, nor the partner count, nor the light-cone coverage, changed the rate by 0.11 to 0.19 per layer in three of five cases. The predicted direction held where the measured qubit was made control-only and failed where it was made a target. Post-hoc Clifford sampling following \citet{heyraudEfficientEstimationTrainability2023} reproduces this result with an independent estimator, but also shows its limits: with RX-RY-RZ layers both control-only cases reverse sign, and under the opposite CNOT convention they vanish, so the effect depends on the gate set and measurement basis (Section~\ref{sec:robust}).
-\item The limits of the picture: the dependence on the diagnostic, on noise, on the rotation set and on the downstream task (Section~\ref{sec:limits}).
+\item A negative result for coarse predictors. Light-cone coverage fits the rates across topologies, but on three cases fixed in advance it predicted no better than the mean of the multi-partner cases (Section~\ref{sec:coarse} and Appendix~\ref{app:coarse}).
+\item A mechanism for the effect of CNOT orientation, tested in advance. Re-orienting only the gates on the measured qubit changes the rate by up to 0.45 per layer although no coupling count changes. A first pre-specified test passed in two of five cases, and the sign of the effect depends on the single-qubit gate set. A Pauli-path rule, $Y$-trapping under RY layers and string weight under RX-RY-RZ layers, explains both, and its predictions for sixteen new cases, public before any simulation, passed in fourteen (Section~\ref{sec:dirtest}).
 \end{enumerate}
-All results come from statevector and density-matrix simulation and, for the larger circuits of Section~\ref{sec:clifford}, exact Clifford sampling; no hardware runs are involved.
+
+\begin{center}
+\fbox{\begin{minipage}{0.94\linewidth}\small
+\textbf{Main findings.}
+\begin{itemize}
+\setlength\itemsep{1pt}
+\item \emph{Robust:} the ring is slow because its local cost is effectively global (proved); moving the measured qubit within one coupling map changes the rate as much as changing the topology; CNOT orientation at the measured qubit matters, and its sign follows a Pauli-path rule that passed a pre-specified test in 14 of 16 new cases.
+\item \emph{Window-dependent:} the ordering by partner count holds for $n\le6$, is marginal over $n=3$ to $10$, and reverses for $L\ge6$; it describes how early the light cone fills the register, not a law.
+\item \emph{Practical rule:} on a fixed coupling map, choose the measured qubit and the orientation of its gates together with the rotation set; for RY layers, prefer orientations that create fewer $Y$ operators near the measured qubit, which the path rule of Section~\ref{sec:paths} checks without simulating the gradient.
+\item \emph{Not shown:} any effect on training; results beyond 27 qubits; hardware.
+\end{itemize}
+\end{minipage}}
+\end{center}
+
+All results come from statevector and density-matrix simulation and from Clifford sampling; no hardware runs are involved.
 
 % =====================================================================
 \section{Setup}
@@ -77,10 +90,12 @@ The power law is an effective description over a finite window, not an asymptoti
 
 \paragraph{Runs and statistics.} In the main sweep ($n=2$ to $12$, $L=1$ to $8$, 616 cells) each cell is computed in 20 independent runs with seeds 0 to 19, each estimating the variance from 50 random parameter vectors, and we report bootstrap means over runs \citep{efronBootstrapMethods1994}. The heavy-hex sweep measured on qubit~1, the path variants ($n=2$ to $10$) and the three pre-specified cases ($n=2$ to $12$) use the same protocol. The path variants were first run with 30 parameter vectors in a single run per cell; the fits of Section~\ref{sec:lightcone} and the pre-specified predictions were made on those runs, and every other result uses the repeat at full sample size. We give 95\% intervals for every growth rate by a parametric bootstrap: each cell's variance is redrawn from a log-normal distribution with its standard error across runs, and the rate is refitted, 2000 times. These intervals reflect seed noise only, not the choice of window. The same seeds are used for every case, so the cases are not statistically independent of each other, and regressions across cases treat them as if they were. The noisy sweep ($n=2$ to $6$; 1120 noisy cells and 280 paired noiseless cells) applies depolarizing or amplitude-damping noise to every qubit after every layer at rates $10^{-3}$ and $10^{-2}$, with the same seeds as a paired noiseless baseline. \citet{wangNoiseinducedBarrenPlateaus2021} analyse local Pauli noise placed before and after each layer; our placement is simpler, one channel after each layer, and amplitude damping lies outside their Pauli-noise setting. Simulations use PennyLane 0.44 \citep{bergholmPennyLaneAutomaticDifferentiation2022}.
 
+\paragraph{Clifford sampling.} For RY (and RX-RY-RZ) circuits with CNOT and CZ gates the variance can also be computed without a statevector \citep{heyraudEfficientEstimationTrainability2023}. The squared gradient is a trigonometric polynomial of degree at most two in every angle, so its average over uniform angles equals its average over the four angles $\{0,\pi/2,\pi,3\pi/2\}$ in every coordinate. At those angles every rotation, and both parameter-shift points, are Clifford gates, so each assignment is evaluated exactly by propagating $Z_m$ backwards as a Pauli string, and we average over randomly sampled assignments (Monte Carlo over an exact quadrature). Every cell has its own random stream, so, unlike the PennyLane sweeps, different cases are statistically independent; cells are refined until the relative standard error is at most 0.05 unless stated otherwise. The method agrees with PennyLane within sampling error on every cell we compared and is verified against a statevector in the code repository.
+
 \paragraph{Use of AI tools.} The author used Claude (Anthropic) to help write and debug the simulation and analysis code, produce the figures, and draft and edit the text. The author reviewed and verified all code, results and text and takes full responsibility for the content.
 
 % =====================================================================
-\section{Width sensitivity grows with depth at rates set by the measured qubit's couplings}
+\section{Width sensitivity grows with depth, at rates that depend on the window and the measured qubit}
 \label{sec:groups}
 
 At $L=1$ the width exponent is close to zero for every topology except ring (Fig.~\ref{fig:alpha}). With depth it becomes more negative at rates that range, in the reference window, from $-0.022$ for brick to $-0.593$ for grid qubit~1 (Table~\ref{tab:main}). Star and all-to-all grow at nearly the same rate, within 0.05 of each other in every window, although their CNOT counts per layer at $n=8$ are 7 and 28, so gate count is a poor guide. Path-2 to path-4 grow faster the farther the second partner of qubit~0 sits along the chain, in every window; path-4 and path-5 agree within seed noise.
@@ -165,12 +180,38 @@ Error on new cases, mean of all fitted cases & 0.048 & 0.190 & 0.293\\
 \smallskip\footnotesize $^{a}$Over all fourteen non-ring cases of Table~\ref{tab:main} without path-$\lfloor n/2\rfloor$; positive means the ordering holds.
 \end{table}
 
-Three results hold in all nine windows. First, the partner ordering: every non-ring case whose measured qubit has two or more partners grows faster than every case with at most one, with a margin of 0.03 to 0.07. Second, the measured qubit matters within a circuit: heavy-hex measured on its three-partner qubit~1 grows faster than on its one-partner qubit~0 by 0.20 to 0.60, and qubit~2 (two partners) and grid qubit~1 (three) grow faster than their circuits' qubit~0 in every window, or equally fast, by amounts that vary from almost nothing to 0.46. Third, the fastest of all cases is a three-partner measured qubit, heavy-hex qubit~1 in six windows and grid qubit~1 in three. We state the first result as a conjecture; we found it on the eleven qubit-0 cases, so only the three cases of Section~\ref{sec:prereg} test it.
+In the PennyLane data three results hold in all nine windows: every non-ring case whose measured qubit has two or more partners grows faster than every case with at most one, by a margin of 0.03 to 0.07; heavy-hex measured on its three-partner qubit~1 grows faster than on its one-partner qubit~0, by 0.20 to 0.60; and the fastest case is a three-partner measured qubit. The nine windows overlap heavily, however, and all PennyLane cases share seeds, so these counts overstate the evidence. Section~\ref{sec:indep} checks them with independent estimates and with windows that share no cell.
 
 \begin{conjecture}
 \label{conj:partners}
-For hardware-efficient $RY$ circuits with cost $\langle Z_m\rangle$ and CNOT or CZ entanglers, if the last entangling block does not remove the measured qubit from the support of $Z_m$ (Section~\ref{sec:ring}), cases in which $m$ has at least two direct two-qubit partners per layer have a faster growth rate $|d\hat\alpha/dL|$ of the first-parameter variance than cases in which it has at most one, for fit windows of the kind used here.
+For hardware-efficient $RY$ circuits with cost $\langle Z_m\rangle$ and CNOT or CZ entanglers, if the last entangling block does not remove the measured qubit from the support of $Z_m$ (Section~\ref{sec:ring}), cases in which $m$ has at least two direct two-qubit partners per layer have a faster growth rate $|d\hat\alpha/dL|$ of the first-parameter variance than cases in which it has at most one, in fit windows at small width and depth, before the light cone fills the register.
 \end{conjecture}
+
+\subsection{Independent estimates and windows that do not overlap (post hoc)}
+\label{sec:indep}
+
+We recomputed all fifteen cases by Clifford sampling for $n=2$ to $12$ and $L=1$ to $12$ (1968 cells), each case and cell with its own random stream and every cell refined to a relative standard error of at most 0.05. In the reference window the Clifford rates agree with Table~\ref{tab:main} within 0.018 for every case. Because the estimates are independent across cases, a parametric bootstrap that redraws every cell gives a valid joint distribution of all rates (2000 draws). We also fitted three windows that share no $(n,L)$ cell: \emph{small} ($n=3$ to 6, $L=2$ to 5), \emph{large-$n$} ($n=7$ to 12, $L=2$ to 5) and \emph{deep} ($n=3$ to 12, $L=6$ to 12).
+
+\begin{table}[t]
+\centering
+\small
+\caption{Independent Clifford estimates (post hoc). Windows: reference $n$ 3--10, $L$ 2--8; small $n$ 3--6, $L$ 2--5; large-$n$ $n$ 7--12, $L$ 2--5; deep $n$ 3--12, $L$ 6--12. Margin: rate of the fastest one-partner case (brick, linear, heavy-hex q0) minus that of the slowest non-ring multi-partner case; positive means the partner ordering holds. P(order): fraction of 2000 joint bootstrap draws in which it holds. Differences in $d\hat\alpha/dL$ with 95\% bootstrap intervals; negative means the first-named qubit grows faster. Intervals cover sampling noise, not the choice of window.}
+\label{tab:indep}
+\setlength{\tabcolsep}{3pt}\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Window & Margin & P(order) & HH q1 $-$ q0 & Grid q1 $-$ q0\\
+\midrule
+Reference & $+0.015$ & 1.00 & $-0.272$ [$-0.281$, $-0.264$] & $-0.179$ [$-0.189$, $-0.171$]\\
+Nine windows (range) & $-0.017$ to $+0.020$ & 0.003 to 1.00 & $-0.509$ to $-0.153$ & $-0.357$ to $-0.026$\\
+Small & $+0.083$ & 1.00 & $-0.489$ [$-0.513$, $-0.466$] & $-0.249$ [$-0.272$, $-0.228$]\\
+Large-$n$ & $-0.020$ & 0.01 & $-0.166$ [$-0.204$, $-0.128$] & $-0.402$ [$-0.447$, $-0.358$]\\
+Deep & $-0.204$ & 0.00 & $+0.109$ [$+0.099$, $+0.119$] & $+0.189$ [$+0.179$, $+0.200$]\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The partner ordering is weaker than the PennyLane counts suggest (Table~\ref{tab:indep}). With independent estimates it holds in eight of the nine paper windows, by at most 0.02, and its bootstrap probability ranges from 0.003 to 1.00 across them. Among the disjoint windows it holds clearly only in the small one. At $n=7$ to 12 most rates are near zero, because the variance has stopped depending on $n$, and in deep circuits the ordering reverses. The measured-qubit contrasts behave alike: heavy-hex and grid qubit~1 grow faster than qubit~0 in every paper window and in the small and large-$n$ windows, and slower in the deep one. The growth rate summarises how early the light cone fills the register. An ordering by partner count describes that early regime only, and we keep Conjecture~\ref{conj:partners} in this restricted form.
 
 \subsection{Why the ring is different}
 \label{sec:ring}
@@ -185,99 +226,10 @@ For the ring at any depth $L\ge1$ with cost $\langle Z_0\rangle$, $C(\boldsymbol
 This follows directly from the conjugation identity in the proof of Theorem~\ref{thm:ring}, which concerns only the last block. The data agree: at every depth from 2 to 8 the ring's variance is exponential in $n$ (fits of $\log\mathcal G$ against $n$ over $n=3$ to $10$ have $R^2$ between 0.993 and 1.000), with a decay of $0.57$ to $0.68$ per qubit in $\log\mathcal G$, close to the $\log 2\approx0.69$ of a $2^{-n}$ law. The ring's width penalty is thus large from the start and has little room to grow, which is why Conjecture~\ref{conj:partners} must exclude it. Among our cases the ring is the only one in which the last block removes the measured qubit from the support of $Z_m$; it is an extreme instance of the direction effect of Section~\ref{sec:directed}.
 
 % =====================================================================
-\section{Early light-cone coverage fits the rates across topologies}
-\label{sec:lightcone}
+\section{Coarse predictors of the rate}
+\label{sec:coarse}
 
-A qubit with more partners spreads its observable onto more qubits per layer, so the partner rule should be read against the light cone. We propagate the support of $Z_m$ backwards through the $L$ entangling blocks in gate order, adding both qubits of any two-qubit gate that touches the support, and record the fraction $w_L$ of an $n$-qubit register it covers. This count needs no simulation. It ignores that $Z$ commutes with CNOT controls and with CZ, so it is an upper bound on the operator support; \citet[App.~B]{letcherTightEfficientGradient2024} define a parameter-dependent light cone that respects this rule, and Section~\ref{sec:directed} uses it for the last block. The bounds of \citet{uvarovBarrenPlateausCost2021} and the random-walk model of \citet{nappQuantifyingBarrenPlateau2022} are formulated for random (2-design) two-qubit blocks and so do not distinguish the control from the target of a CNOT.
-
-We fitted each candidate predictor directly to the twelve growth rates available when the predictions of Section~\ref{sec:prereg} were made: the eleven qubit-0 cases of Table~\ref{tab:main}, including path-$\lfloor n/2\rfloor$, and heavy-hex qubit~1, with the path variants from their original single runs (Table~\ref{tab:fits}, Fig.~\ref{fig:lightcone}). Coverage after one layer explains little ($R^2=0.40$); coverage after three or four layers explains 80\% to 85\%, with leave-one-out $R^2$ of $0.74$ to $0.76$ at $n=8$. The partner rule, a linear fit on the indicator $\rho\ge2$, explains 74\% (leave-one-out $0.53$). We chose the three-layer, eight-qubit version after comparing the variants in Table~\ref{tab:fits}, so its leave-one-out $R^2$ is optimistic. In the window analysis (eleven fitted cases, repeated path data), repeating the choice among nine predictor variants (the partner rule, and undirected and direction-aware coverage after one to four layers, all at $n=8$) inside each leave-one-out fold gives $R^2$ of 0.66 to 0.80 across the nine windows, against 0.71 to 0.84 without nesting (Table~\ref{tab:windows}). Seven of the twelve cases have full coverage ($w_3=1$) yet span $-0.42$ to $-0.59$, so the fit separates groups rather than ordering cases within them, and five of the twelve are variants of one circuit that share seeds; without them, seven cases remain with $R^2=0.91$ (leave-one-out $0.80$).
-
-\begin{table}[t]
-\centering
-\caption{Predictors of $d\hat\alpha/dL$ in the reference window, each fitted by linear regression to the twelve cases available at pre-specification (the qubit-0 cases of Table~\ref{tab:main} with path-$\lfloor n/2\rfloor$, and heavy-hex qubit 1; path variants from their original single runs). LOO: leave-one-out $R^2$. Last column: prediction for heavy-hex qubit 1 from a fit to the other eleven cases (observed $-0.590$).}
-\label{tab:fits}
-\begin{tabular}{lrrr}
-\toprule
-Predictor & $R^2$ & LOO & qubit 1 predicted\\
-\midrule
-Partner rule ($\rho\ge2$ vs $\rho\le1$) & 0.74 & 0.53 & $-0.431$\\
-Light-cone coverage, $n=8$, $L=1$ & 0.40 & 0.12 & $-0.310$\\
-Light-cone coverage, $n=8$, $L=2$ & 0.70 & 0.55 & $-0.361$\\
-Light-cone coverage, $n=8$, $L=3$ & 0.85 & 0.76 & $-0.457$\\
-Light-cone coverage, $n=8$, $L=4$ & 0.80 & 0.74 & $-0.425$\\
-Light-cone coverage, $n=10$, $L=1$ & 0.32 & 0.01 & $-0.307$\\
-Light-cone coverage, $n=10$, $L=2$ & 0.57 & 0.31 & $-0.338$\\
-Light-cone coverage, $n=10$, $L=3$ & 0.74 & 0.59 & $-0.437$\\
-Light-cone coverage, $n=10$, $L=4$ & 0.82 & 0.74 & $-0.457$\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{fig_lightcone.pdf}
-\caption{Growth rate $d\hat\alpha/dL$ in the reference window for the twelve cases on which the pre-specified predictions were based, with the path variants from their original single runs; their intervals use the Gaussian-sample standard error of a 30-sample variance and are approximate. (a) Against the fraction of eight qubits inside the measured qubit's backward light cone after three layers, with the least-squares line. (b) Against the number of direct partners of the measured qubit. Circles: at most one partner; squares: two or more; diamond: heavy-hex measured on qubit 1.}
-\label{fig:lightcone}
-\end{figure}
-
-Within these cases, the rate tracks how early the light cone fills the register rather than its width at the depth being measured: a model in which $\log\mathcal G$ depends only on the current light-cone width, with a separate coefficient at each depth, fits the variances themselves well ($R^2=0.83$ over 768 cells) but returns nearly the same rate, $-0.33$ to $-0.39$, for every case. Brick and linear, which both cover half of eight qubits after three layers but grow at $-0.022$ and $-0.136$, show that coverage alone does not fix the rate.
-
-% =====================================================================
-\section{Moving the measured qubit within one circuit}
-\label{sec:q1}
-
-Both predictors refer to the measured qubit, so they predict that the same circuit behaves differently when measured elsewhere. We repeated the heavy-hex sweep with cost $\langle Z_1\rangle$ and the gradient taken with respect to the first-layer angle on qubit~1, which has three partners for $n\ge4$ (two at $n=3$). Measured on qubit~0, the same runs reproduce Table~\ref{tab:main} exactly. Measured on qubit~1, $d\hat\alpha/dL=-0.590$ and the asymmetry ratio is $1.41$, against $-0.300$ and $0.78$ on qubit~0, so the circuit moves from depth-dominated to width-dominated at $n=8$, $L=8$; the difference holds in every window (Table~\ref{tab:windows}). Fitted on the other eleven cases, three-layer coverage predicts $-0.457$ and the partner rule $-0.431$ (Table~\ref{tab:fits}), capturing about half of the observed change. This case was simulated before the predictors were chosen, so it is not a clean test.
-
-Across the eleven qubit-0 cases the asymmetry ratio is close to linear in the growth rate (Fig.~\ref{fig:classifier}): with the original path data, ratio $=0.154-2.194\,d\hat\alpha/dL$ ($R^2=0.93$), the line used for the pre-specified regime predictions; with the repeated path data, $0.173-1.951\,d\hat\alpha/dL$ ($R^2=0.985$). Because the ratio and the rate come from the same fitted curves, the relation is partly built in, and we use it only to translate a predicted rate into a regime.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.55\linewidth]{fig_classifier_q1.pdf}
-\caption{Asymmetry ratio against $d\hat\alpha/dL$ in the reference window. The line is fitted to the eleven qubit-0 cases with the path variants from their original single runs (the line used for the pre-specified regime predictions); the diamond is heavy-hex measured on qubit 1, which was not used in the fit and lies outside the fitted range (shaded).}
-\label{fig:classifier}
-\end{figure}
-
-% =====================================================================
-\section{A test on three cases fixed in advance}
-\label{sec:prereg}
-
-We fixed three new cases and wrote down numerical predictions before simulating any of them: heavy-hex measured on qubit~2 (one partner for $n\le4$, two for $n\ge5$), and the grid measured on its corner qubit~0 and its edge qubit~1. The predicted rates come from the two reference-window fits on the twelve cases of Table~\ref{tab:fits}, and the predicted regime from the ratio--rate line of Section~\ref{sec:q1}. The predictions were saved in a file dated 19 November 2026 with SHA-256 hash \texttt{35dd8ff8b6a6564c\allowbreak abea72cb9d5437aa\allowbreak 4fb5381a16510dd4\allowbreak 41f6d87de362210b}. The date was recorded by the author and not by a third party, so we call the predictions pre-specified rather than pre-registered; the file was first made public in the code repository on 17 December 2026. The cases were then run with the main-sweep protocol, together with heavy-hex on qubits~0 and~1 as a consistency check, which reproduced the earlier rates exactly. No pass criterion was fixed in advance, and no window family either: the predictions refer to the reference window. We first compared the predictions with the observed 95\% intervals, which reflect only seed noise and by which all six predictions miss. After seeing the results we chose the yardsticks used below: the fit's own 95\% prediction interval, and two baselines, the mean rate of all twelve fitted cases ($-0.374$) and, since all three new qubits have at least two partners, the mean of the fitted multi-partner cases, which is what the partner-rule fit predicts.
-
-\begin{table}[t]
-\centering
-\small
-\caption{Pre-specified predictions of $d\hat\alpha/dL$ against the observed rates, reference window. Predictions were fixed before the cases were simulated. Observed: rate, with its 95\% parametric-bootstrap interval below. Cone and Partner: prediction of the three-layer light-cone fit and of the partner-rule fit (equal to the mean of the fitted multi-partner cases), with the fit's 95\% prediction interval below. Obs.\ ratio: $|\hat\alpha/\hat\beta|$. Predicted regime: from the light-cone fit, with its predicted ratio.}
-\label{tab:prereg}
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{lrrrrl}
-\toprule
-Case & Observed & Cone & Partner & Obs.\ ratio & Predicted regime\\
-\midrule
-Heavy-hex q2 & $-0.523$ & $-0.382$ & $-0.448$ & 1.91 & depth (0.99)\\
- & \scriptsize[$-0.541$, $-0.504$] & \scriptsize[$-0.531$, $-0.234$] & \scriptsize[$-0.643$, $-0.254$] & & \\
-Grid q0 & $-0.414$ & $-0.474$ & $-0.448$ & 0.97 & width (1.19)\\
- & \scriptsize[$-0.432$, $-0.394$] & \scriptsize[$-0.625$, $-0.322$] & \scriptsize[$-0.643$, $-0.254$] & & \\
-Grid q1 & $-0.593$ & $-0.474$ & $-0.448$ & 1.49 & width (1.19)\\
- & \scriptsize[$-0.610$, $-0.575$] & \scriptsize[$-0.625$, $-0.322$] & \scriptsize[$-0.643$, $-0.254$] & & \\
-\midrule
-Mean abs.\ error & & 0.107 & 0.085 & & 1 of 3 correct\\
-\bottomrule
-\end{tabular}
-
-\smallskip\footnotesize Baseline predicting the mean of all twelve fitted rates: mean absolute error 0.135.
-\end{table}
-
-Every observed rate lies inside its prediction interval, and both fits beat the all-case mean (0.107 and 0.085 against 0.135; Table~\ref{tab:prereg}). That is a weak bar. The prediction intervals are 0.30 and 0.39 wide, wider than the whole range of rates among the non-ring multi-partner cases of Table~\ref{tab:main} ($-0.342$ to $-0.593$), and the light-cone fit does worse than simply predicting the multi-partner mean. Refitted with the repeated path data, the light-cone interval for heavy-hex qubit~2 becomes $[-0.516,-0.238]$ on the eleven cases without path-$\lfloor n/2\rfloor$ (and $[-0.505,-0.244]$ with it) and no longer contains the observed $-0.523$. Across the nine windows (Table~\ref{tab:windows}), the light-cone fit's error on the new cases is never below that of the multi-partner mean. The regime prediction was right only for grid qubit~1; heavy-hex qubit~2, predicted at the boundary (0.99), is clearly width-dominated, and the grid corner, predicted at 1.19, sits at the boundary (0.97).
-
-The grid pair shows what the coarse predictors miss. Its two measured qubits sit in the same circuit, both have light cones covering all eight qubits after three layers, and both have at least two partners, so both fits must give them the same rate. In the reference window their rates differ by 0.18; across windows the difference ranges from 0.001 to 0.38, with qubit~1 never slower. The qualitative ordering of Conjecture~\ref{conj:partners} holds for all three new cases, which grow faster than every one-partner case in every window; this check is one-sided, since none of the new measured qubits has fewer than two partners.
-
-% =====================================================================
-\section{A direction-aware light cone (post hoc)}
-\label{sec:directed}
-
-After the test, and prompted by the grid pair, we asked whether the light cone's neglect of gate direction matters. Every circuit ends with an entangling block that acts on $Z_m$ directly, and through it a $Z$ string propagates exactly: $Z$ on a CNOT control is unchanged, $Z$ on a target picks up $Z$ on the control, and CZ commutes with $Z$. Only in earlier blocks, after a rotation layer has turned $Z$ into a generic Pauli operator, does the support rule apply. Treating the last block exactly and the earlier ones by the support rule gives a direction-aware coverage. At $n=8$ after three layers it is 0.75 for the grid corner, which is a control in the last block, and 1.0 for the grid edge qubit, which is a target; it is 0.50, 0.75 and 0.88 for heavy-hex qubits~0, 1 and~2, and for the ring it reproduces Proposition~\ref{prop:ring}, removing qubit~0 from the support after the last block.
-
-The direction-aware coverage thus separates the grid pair in the right direction, but as a predictor it is at best marginally better than the group mean. Fitted across the eleven fitted cases its $R^2$ is 0.57 to 0.78 over the windows, lower than that of the undirected coverage, and its error on the three new cases (median 0.095) is slightly lower than that of the multi-partner mean in eight windows, by at most 0.014, and higher by 0.038 in one (Table~\ref{tab:windows}). It also orders the heavy-hex qubits wrongly, placing qubit~1, the fastest, below qubit~2. Direction matters for the ring and plausibly for the grid pair, but a one-number summary of the light cone does not capture what distinguishes the rates of multi-partner qubits. Section~\ref{sec:dirtest} tests the role of direction directly.
+Appendix~\ref{app:coarse} gives the full analysis; we summarise it here. Light-cone coverage, the fraction of the register inside the measured qubit's backward light cone after three layers, needs no simulation and fits the reference-window rates of the qubit-0 cases with $R^2$ of 0.79 to 0.91 across the nine windows (nested leave-one-out 0.66 to 0.80). Measuring heavy-hex on qubit~1 instead of qubit~0, which the coverage also distinguishes, nearly doubles the rate, from $-0.300$ to $-0.590$. Before simulating three new cases (heavy-hex qubit~2 and the grid's corner and edge qubits) we fixed numerical predictions from the coverage fit and from the partner rule. All six predictions miss the observed 95\% intervals; the coverage fit did no better than simply predicting the mean rate of the multi-partner cases, and a direction-aware light cone added afterwards was at best marginally better. The grid pair, two qubits with equal coverage and equal partner count whose rates differ by 0.18, shows what these summaries miss: they ignore which end of each CNOT the measured qubit sits on. Section~\ref{sec:dirtest} tests that directly.
 
 % =====================================================================
 \section{A pre-specified test of CNOT direction}
@@ -345,7 +297,7 @@ Two alternative explanations were raised by reviewers of an earlier version. The
 \begin{table}[t]
 \centering
 \small
-\caption{The orientation effect under other gate sets and conventions (post hoc, Clifford sampling). $\Delta$ in the reference window (positive means slower growth after re-orientation), with the number of the nine windows with $\Delta>0$. RY: original circuits, first-layer gradient. XYZ: RX-RY-RZ layers. Opposite: every CNOT reversed (equivalently $X$ cost, $\ket{+}$ input). All-param.: all-parameter variance, RY circuits.}
+\caption{The orientation effect under other gate sets and conventions (post hoc, Clifford sampling). $\Delta$ in the reference window (positive means slower growth after re-orientation), with the number of the nine windows in which $\Delta$ has the sign predicted in Table~\ref{tab:dirtest}, as in that table. RY: original circuits, first-layer gradient. XYZ: RX-RY-RZ layers. Opposite: every CNOT reversed (equivalently $X$ cost, $\ket{+}$ input). All-param.: all-parameter variance, RY circuits.}
 \label{tab:robust}
 \setlength{\tabcolsep}{3pt}\footnotesize
 \begin{tabular}{llrrrr}
@@ -354,14 +306,79 @@ Case & Predicted & RY & XYZ & Opposite & All-param.\\
 \midrule
 HH q1, control-only & slower & $+0.172$ (9) & $-0.059$ (0) & $+0.020$ (8) & $+0.036$ (7)\\
 Grid q1, control-only & slower & $+0.190$ (9) & $-0.124$ (0) & $-0.030$ (2) & $+0.042$ (5)\\
-HH q0, target-only & faster & $+0.120$ (9) & $+0.122$ (9) & $+0.450$ (9) & $+0.059$ (9)\\
-Grid q0, target-only & faster & $+0.020$ (7) & $+0.258$ (9) & $+0.223$ (7) & $+0.099$ (9)\\
-Linear q0, target-only & faster & $-0.001$ (2) & $-0.050$ (0) & $+0.221$ (9) & $-0.034$ (0)\\
+HH q0, target-only & faster & $+0.120$ (0) & $+0.122$ (0) & $+0.450$ (0) & $+0.059$ (0)\\
+Grid q0, target-only & faster & $+0.020$ (2) & $+0.258$ (0) & $+0.223$ (2) & $+0.099$ (0)\\
+Linear q0, target-only & faster & $-0.001$ (7) & $-0.050$ (9) & $+0.221$ (0) & $-0.034$ (9)\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The two cases that passed the pre-specified test do not survive (Table~\ref{tab:robust}). Neither one. With RX-RY-RZ layers both control-only cases speed up in all nine windows, the opposite of the prediction; scored by the same rule, the test would pass in one of five cases (linear q0). Under the opposite convention they shrink to $+0.020$ and $-0.030$. Reversing every gate also swaps the measured qubit's control and target roles, so this column tests the convention, not the original mechanism. With the all-parameter variance the changes for heavy-hex q0 and q1 and grid q1 are smaller, and grid q1 depends on the window. The claim of the previous subsection that every re-orientation slows the growth fails for three of five cases with RX-RY-RZ layers. The only change that keeps its sign in every setting is the slowing of heavy-hex q0 (and, less clearly, the grid corner), which is the opposite of what was predicted for it. Orientation at the measured qubit does change the growth rate, by up to 0.45 per layer. Its sign, though, is set by the single-qubit gate set and the measurement basis, not by gate direction alone. Pauli-path counting \citep{angrisaniClassicallyEstimating2024,rudolphPauliPropagation2025}, to which the Clifford sampler is closely related, is a natural route to a mechanism.
+The two cases that passed the pre-specified test do not survive (Table~\ref{tab:robust}). Neither one. With RX-RY-RZ layers both control-only cases speed up in all nine windows, the opposite of the prediction; scored by the same rule, the test would pass in one of five cases (linear q0). Under the opposite convention they shrink to $+0.020$ and $-0.030$. Reversing every gate also swaps the measured qubit's control and target roles, so this column tests the convention, not the original mechanism. With the all-parameter variance the changes for heavy-hex q0 and q1 and grid q1 are smaller, and grid q1 depends on the window. The claim of the previous subsection that every re-orientation slows the growth fails for three of five cases with RX-RY-RZ layers. The only change that keeps its sign in every setting is the slowing of heavy-hex q0 (and, less clearly, the grid corner), which is the opposite of what was predicted for it. Orientation at the measured qubit does change the growth rate, by up to 0.45 per layer. Its sign, though, is set by the single-qubit gate set and the measurement basis, not by gate direction alone. Section~\ref{sec:paths} explains why.
+
+\subsection{A Pauli-path rule for the orientation effect (post hoc)}
+\label{sec:paths}
+
+Pauli-path methods estimate observables by propagating them backwards as weighted sums of Pauli strings \citep{angrisaniClassicallyEstimating2024,rudolphPauliPropagation2025}; our Clifford sampler follows one string per sample. Each sample's gradient is $0$ or $\pm1$, so $\mathcal G$ is the probability that a sample contributes, which requires the string that reaches the input to be diagonal (only $I$ and $Z$). Two things stop that. First, weight: a random rotation layer turns a non-identity site into a diagonal one only with some probability, so heavier strings survive less often. Second, and only for RY layers, $Y$-trapping: $RY(k\pi/2)$ leaves $Y$ unchanged, so a $Y$ that an entangling gate creates on a qubit that sees only RY rotations can never be rotated back, and the whole path is lost. With random RX-RY-RZ layers no Pauli is trapped. This suggests a structural predictor of $\mathcal G$ that looks only at the string just before the first rotation layer, with weight $w$: $P=\mathbb E\big[\mathbf 1\{\text{no }Y\}\,2^{-w}\big]$ for RY layers and $P=\mathbb E\big[3^{-w}\big]$ for RX-RY-RZ layers. Re-orienting a CNOT changes how often a CNOT turns $X$ on one end and $Z$ on the other into a $Y$, which is why its effect can depend on the rotation set.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Path rule against the orientation effect on the five cases of Section~\ref{sec:dirtest} (post hoc; $n=3$ to 10, $L=1$ to 8, $4\times10^4$ samples per cell). $\Delta\mathcal G$, $\Delta P$: change of $d\hat\alpha/dL$ of the variance and of the path predictor on re-orientation, reference window. Agree: windows (of nine) in which the two have the same sign. $p_Y$: fraction of samples whose string contains a $Y$, at $n=8$, $L=4$, original $\to$ re-oriented.}
+\label{tab:paths}
+\setlength{\tabcolsep}{3pt}\footnotesize
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{RY layers} & \multicolumn{3}{c}{RX-RY-RZ layers}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Case & $\Delta\mathcal G$ & $\Delta P$ & Agree & $p_Y$ & $\Delta\mathcal G$ & $\Delta P$ & Agree\\
+\midrule
+HH q1, control-only & $+0.169$ & $+0.131$ & 9 & $0.49\to0.34$ & $-0.075$ & $-0.052$ & 9\\
+Grid q1, control-only & $+0.178$ & $+0.108$ & 7 & $0.56\to0.48$ & $-0.129$ & $-0.135$ & 9\\
+HH q0, target-only & $+0.122$ & $+0.076$ & 9 & $0.16\to0.42$ & $+0.119$ & $+0.112$ & 9\\
+Grid q0, target-only & $+0.028$ & $+0.077$ & 8 & $0.37\to0.59$ & $+0.235$ & $+0.273$ & 9\\
+Linear q0, target-only & $+0.002$ & $-0.030$ & 7 & $0.14\to0.28$ & $-0.049$ & $-0.067$ & 8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Over all cells, $\log P$ correlates with $\log\mathcal G$ at $r=0.987$ for RY and $0.976$ for RX-RY-RZ layers. On re-orientation the predictor has the same sign as the observed change in the reference window in nine of the ten combinations of case and rotation set, and in at least seven of nine windows in all ten (Table~\ref{tab:paths}); the exception is linear qubit~0 with RY layers, whose observed change is zero. The $p_Y$ column shows the mechanism behind the RY results: making heavy-hex or grid qubit~1 control-only lowers the share of paths with a trapped $Y$, and the variance falls more slowly with depth; making a qubit target-only raises it. Because the predictor reuses the sampled strings and was found on these same five cases, Table~\ref{tab:paths} is a decomposition rather than a test. Section~\ref{sec:newtest} tests it on cases it has not seen.
+
+\subsection{A second pre-specified test: sixteen new cases}
+\label{sec:newtest}
+
+We chose eight new re-orientations: heavy-hex qubit~2 made target-only or control-only, linear qubit~1 target-only or control-only, grid qubit~2 target-only or control-only, grid qubit~1 target-only, and the star's hub made target-only, each with RY and with RX-RY-RZ layers. None was used to develop the rule. From the path predictor alone, computed on its own random streams and without the gradient, we predicted the change of the rate in the reference window: slower or faster if $|\Delta P|\ge0.03$, otherwise no clear change. The pass rule: a signed prediction passes if $\Delta$ has the predicted sign in at least eight of the nine windows and $|\Delta|\ge0.03$ in the reference window; a no-change prediction passes if $|\Delta|<0.05$ there; the rule counts as supported with at least 12 of 16 passes and partly supported with 8 to 11. The predictions (\texttt{tqe\_local/numbers/prereg\_v9.json}, SHA-256 \texttt{7a0b14ee4016dc70\allowbreak af6e0f4cdb9374b5\allowbreak 7a3c6fbaccc7374b\allowbreak e43e040af8daee22}), the pass rule, the runner and the scoring script were merged into the public repository at 05:32 UTC on 18 December 2026 (pull request \#7), before any gradient for these circuits was computed. The variances were then computed by Clifford sampling for $n=3$ to 10 and $L=1$ to 8, with streams separate from the predictor's.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Second pre-specified test (predictions public before any simulation). $\Delta P$: predicted change of $d\hat\alpha/dL$ from the path rule; $\Delta$: observed change, reference window. Sign: windows (of nine) with the predicted sign, for signed predictions.}
+\label{tab:newtest}
+\setlength{\tabcolsep}{3pt}\footnotesize
+\begin{tabular}{llrlrrc}
+\toprule
+Case & Layers & $\Delta P$ & Prediction & $\Delta$ & Sign & Pass\\
+\midrule
+HH q2, target-only & RY & $+0.091$ & slower & $+0.130$ & 9 & yes\\
+ & XYZ & $+0.107$ & slower & $+0.148$ & 9 & yes\\
+HH q2, control-only & RY & $+0.001$ & no change & $+0.136$ & -- & no\\
+ & XYZ & $-0.183$ & faster & $-0.117$ & 8 & yes\\
+Linear q1, target-only & RY & $+0.032$ & slower & $+0.052$ & 6 & no\\
+ & XYZ & $-0.000$ & no change & $+0.020$ & -- & yes\\
+Linear q1, control-only & RY & $+0.042$ & slower & $+0.059$ & 9 & yes\\
+ & XYZ & $-0.013$ & no change & $-0.001$ & -- & yes\\
+Grid q2, target-only & RY & $+0.220$ & slower & $+0.248$ & 9 & yes\\
+ & XYZ & $+0.338$ & slower & $+0.406$ & 9 & yes\\
+Grid q2, control-only & RY & $+0.062$ & slower & $+0.153$ & 9 & yes\\
+ & XYZ & $-0.188$ & faster & $-0.160$ & 9 & yes\\
+Grid q1, target-only & RY & $+0.338$ & slower & $+0.348$ & 9 & yes\\
+ & XYZ & $+0.333$ & slower & $+0.393$ & 9 & yes\\
+Star hub, target-only & RY & $+0.506$ & slower & $+0.445$ & 9 & yes\\
+ & XYZ & $+0.696$ & slower & $+0.646$ & 9 & yes\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fourteen of sixteen predictions passed, so by the rule fixed in advance the path rule is supported (Table~\ref{tab:newtest}). It predicted both cases in which the effect changes sign between RY and RX-RY-RZ layers, heavy-hex and grid qubit~2 made control-only, and all three no-change predictions for RX-RY-RZ layers. The two failures are both RY cases. For heavy-hex qubit~2 made control-only it predicted no change, but the growth slowed by 0.136, so something the rule leaves out matters in that geometry. For linear qubit~1 made target-only the predicted change, $+0.032$, was barely above the threshold, and the observed change had that sign in only six windows. The test has limits: the predictor shares the circuit's structure with the quantity it predicts, all cases come from four coupling maps, and $n\le10$.
 
 % =====================================================================
 \section{Limits of the picture}
@@ -386,21 +403,21 @@ The two cases that passed the pre-specified test do not survive (Table~\ref{tab:
 \section{Discussion}
 \label{sec:discussion}
 
-For a local cost, the light-cone bounds of \citet{uvarovBarrenPlateausCost2021} and \citet{letcherTightEfficientGradient2024} explain why gradients survive in shallow circuits. Our measurements add how the cost of width rises with depth, and what in the circuit sets it. The answer that holds in every fit window we tried is coarse but clear: whether the measured qubit has one partner or several separates slow from fast growth, and moving the measured qubit within one coupling map can change the rate as much as changing the topology. Gate count does not set it; star and all-to-all differ fourfold in CNOTs per layer and grow at nearly the same rate.
+For a local cost, the light-cone bounds of \citet{uvarovBarrenPlateausCost2021} and \citet{letcherTightEfficientGradient2024} explain why gradients survive in shallow circuits. Our measurements add how the cost of width rises with depth and what in the circuit sets it, and the answer has two layers. The coarse layer, the number of partners of the measured qubit or the coverage of its light cone, orders the rates only at small sizes, before the light cone fills the register, and predicted new cases no better than a group mean. Gate count does not set the rate either; star and all-to-all differ fourfold in CNOTs per layer and grow at nearly the same rate.
 
-The finer question, what orders the multi-partner cases, is partly answered by the direction test: reversing the gates on the measured qubit can change the rate by as much as the differences among the multi-partner topologies, and none of our summaries of the light cone captures this. Light-cone coverage after a few layers fits the rates across topologies, but on cases fixed in advance it predicted no better than the mean of the multi-partner group, and a direction-aware version, though it separates the grid pair and explains the ring, did at best marginally better. The undirected count was also chosen among several variants on the same data, and its nested leave-one-out $R^2$ is lower. The test was small, three cases from two coupling maps, so it cannot rule out a modest gain, but a high in-sample $R^2$ across a dozen cases, several of them variants of one circuit, clearly overstated what the predictor knows.
+The finer layer is the Pauli algebra of the gates around the measured qubit. Re-orienting those gates changes the rate as much as changing the topology, and the sign of the change depends on the rotation set. A rule with two ingredients, string weight and, for RY layers, $Y$-trapping, reproduces these signs and passed a test fixed in advance in 14 of 16 new cases. The trapping part is specific to rotation sets that leave some Pauli operator invariant, as RY does; it is one concrete reason why conclusions drawn for RY-only hardware-efficient circuits need not transfer to richer rotation sets, and why the orientation of CNOTs, which coupling-map analyses usually treat as fixed by convention, is a design variable.
 
-A cautious practical reading follows. On hardware with a fixed coupling map, the measured qubit is a design variable: on heavy-hex the circuit measured on its one-partner qubit tolerates width better than when measured on its three-partner qubit, in all nine windows and for both the first-parameter and the all-parameter variance, although for the latter the difference can be small. The grid contrast does not survive the change of diagnostic. Whether any of this carries over to training has not been tested here, and a low-partner measured qubit also has a smaller light cone, so the output depends on fewer qubits at a given depth. The classical analogue is instructive: in fully connected ReLU networks, gradient fluctuations at initialisation grow with the depth-to-width ratio \citep{haninWhichNeuralNet2018,robertsPrinciplesDeepLearning2022}. In hardware-efficient circuits, by contrast, the local connectivity around the measured qubit changes the answer.
+A cautious practical reading follows. On a fixed coupling map, the measured qubit and the orientation of the gates on it can be chosen, and the path rule ranks the options without computing gradients. Whether this carries over to training has not been tested here; a measured qubit with fewer partners also has a smaller light cone, so the output depends on fewer qubits at a given depth. The classical analogue is instructive: in fully connected ReLU networks, gradient fluctuations at initialisation grow with the depth-to-width ratio \citep{haninWhichNeuralNet2018,robertsPrinciplesDeepLearning2022}. In hardware-efficient circuits, by contrast, the local gate structure around the measured qubit changes the answer.
 
-We do not have a derivation of the growth rate. A route might go through the Lie-algebraic theory of \citet{ragoneLieAlgebraicTheory2024}; \citet{wiersemaClassificationDynamical2023} classify dynamical Lie algebras separately for open and periodic chains, so the algebra can depend on the entangling topology. A direct next step is to test finer, still cheap predictors against the multi-partner cases: the exact operator support, the tight bounds of \citet{letcherTightEfficientGradient2024}, and the estimator of \citet{nappQuantifyingBarrenPlateau2022}; the exact Clifford sampling of \citet{heyraudEfficientEstimationTrainability2023}, used here only for the direction test, could extend every result of this paper to larger circuits. A theory of the orientation effect of Section~\ref{sec:dirtest} would have to explain why its sign depends on the single-qubit gate set and the measurement basis (Section~\ref{sec:robust}); counting Pauli paths \citep{angrisaniClassicallyEstimating2024,rudolphPauliPropagation2025} is the obvious tool.
+We do not have a derivation of the growth rate. The path rule is a heuristic: it treats every non-identity site as independently randomised by the first rotation layer and ignores interference between paths, and it missed one geometry. Turning it into a bound, for example through the path-counting estimates of \citet{angrisaniClassicallyEstimating2024}, and connecting it to the Lie-algebraic theory of \citet{ragoneLieAlgebraicTheory2024}, in which \citet{wiersemaClassificationDynamical2023} show the algebra can depend on the entangling topology, are natural next steps.
 
-\paragraph{Limitations.} All results are numerical, for $n\le12$ in the main sweep, $n\le10$ for the path variants, and $L\le8$, with single-qubit $RY$ rotations in the main sweep; only the direction test is extended, by Clifford sampling, to $n\le27$ and $L\le12$, and that extension and the checks of Section~\ref{sec:robust} are post hoc. The orientation effect depends on the rotation set and measurement basis; the main sweep's other results were not re-checked with RX-RY-RZ layers. The growth rate is an effective slope over a finite window; we report nine windows, but the family was chosen after we had seen that the rates depend on the window, not in advance. The test on cases fixed in advance has three cases from two coupling maps, none with a one-partner measured qubit; neither a pass criterion nor a window family was fixed in advance, and the date of the predictions is recorded only by the author. All cases share the same random seeds, so their intervals are not independent, and the regressions across cases ignore this; per-run variance estimates are not part of the released data. The heavy-hex subgraphs are trees up to $n=15$; only the $n=16$ subgraph of the rotation sweep contains a hexagon. The downstream task uses two Hamiltonians and compares problems of different size. The direction test has five cases from three coupling maps, two of which share one circuit, and its pass rule was strict about the sign in eight of nine overlapping windows.
+\paragraph{Limitations.} All results are numerical: $n\le12$ and $L\le8$ in the PennyLane sweeps ($n\le10$ for the path variants), $n\le12$ and $L\le12$ in the independent Clifford replication, and $n\le27$ only for the post-hoc extension of the first direction test. The main sweep uses RY rotations; the effect of orientation depends on the rotation set and measurement basis, and the partner ordering was not re-checked with RX-RY-RZ layers. The growth rate is an effective slope over a finite window and depends on it; the disjoint windows were chosen after we had seen this. The PennyLane cases share seeds, so their intervals are not independent; the Clifford replication removes this for every rate reported in Table~\ref{tab:indep}, but its intervals still cover sampling noise only. The first test on cases fixed in advance had three cases, no pass rule and an author-recorded date. The path rule was found on the five cases of the first direction test; the second pre-specified test checks it on sixteen new cases from four coupling maps with $n\le10$, using the same estimator family for prediction and outcome. The heavy-hex subgraphs are trees up to $n=15$. The downstream task uses two Hamiltonians and compares problems of different size.
 
 % =====================================================================
 \section{Conclusion}
 \label{sec:conclusion}
 
-For the gradient of the first-layer angle on the measured qubit, with a local cost in hardware-efficient circuits, the rate at which width sensitivity grows with depth depends on the fit window, but two features of it hold in all nine windows we examined: measured qubits with two or more partners grow faster than those with one (the ring, which we explain, excepted), and moving the measured qubit within a heavy-hex circuit changes the rate by 0.20 to 0.60 per layer, in the same direction for the all-parameter variance. The ring is slow because its last entangling block turns the local cost into a global one at every depth. Reversing only the CNOTs on the measured qubit, which leaves every coupling count and the undirected light-cone coverage unchanged, passed the pre-specified test in two of five cases: making a three-partner qubit control-only slowed it as predicted, while all three target-only predictions failed. Post-hoc checks by Clifford sampling show that this effect is not a property of gate direction alone: with RX-RY-RZ layers both passing cases reverse sign, and with every CNOT reversed (equivalently, an $X$ cost) they vanish. Orientation at the measured qubit changes the rate by up to 0.45 per layer, but its sign depends on the gate set and the measurement basis. Light-cone coverage, a partner rule and a direction-aware light cone fit the rates across topologies, but none predicted three new cases clearly better than the mean of the multi-partner group. The depth-dominated regime is specific to this diagnostic, noise at $10^{-3}$ is minor next to topology for $n\le6$, and downstream training penalties depend on the problem as well as the topology.
+For the gradient of the first-layer angle on the measured qubit, with a local cost in hardware-efficient circuits, the rate at which width sensitivity grows with depth is a property of a finite-size crossover and depends on the fit window. Measured qubits with two or more partners grow faster than those with one at small sizes; with independent estimates and windows that share no cell, this ordering holds for $n\le6$, is marginal up to $n=10$ and reverses in deep circuits. The ring is slow at every size because its last entangling block turns the local cost into a global one. Coarse predictors such as light-cone coverage fit the rates but did not predict new cases better than a group mean. Re-orienting only the CNOTs on the measured qubit changes the rate by up to 0.45 per layer with every coupling count fixed; a first pre-specified test of a direction rule passed in two of five cases, and the sign of the effect flips between RY and RX-RY-RZ layers. A Pauli-path rule built on string weight and, for RY layers, $Y$-trapping explains these signs and passed a second test, public before any simulation, in 14 of 16 new cases. The depth-dominated regime is specific to the first-parameter diagnostic, noise at $10^{-3}$ is minor next to topology for $n\le6$, and downstream training penalties depend on the problem as well as the topology.
 
 % =====================================================================
 \section*{Declarations}
@@ -411,9 +428,104 @@ For the gradient of the first-layer angle on the measured qubit, with a local co
 \paragraph{Consent for publication.} Not applicable.
 \paragraph{Author contributions.} S.G. is the sole author and carried out all parts of the work.
 \paragraph{Data availability.} All simulation results, as per-cell means, bootstrap intervals and standard deviations over runs, are available in the folder \texttt{tqe\_local} of \url{https://github.com/souvikg23/tradeoff}.
-\paragraph{Code availability.} All code and the scripts that compute every number and figure in this paper, including the light-cone analysis, the pre-specified predictions with their SHA-256 hash, and the scoring script, are in the folder \texttt{tqe\_local} of \url{https://github.com/souvikg23/tradeoff}; its README lists which script produces which result.
+\paragraph{Code availability.} All code and the scripts that compute every number and figure in this paper, including the light-cone analysis, both sets of pre-specified predictions with their SHA-256 hashes and scoring scripts, the Clifford samplers and the per-cell Clifford estimates with their standard errors, are in the folder \texttt{tqe\_local} of \url{https://github.com/souvikg23/tradeoff}; its README lists which script produces which result.
 
 \appendix
+% =====================================================================
+\section{Coarse predictors: full analysis}
+\label{app:coarse}
+
+\subsection{Early light-cone coverage fits the rates across topologies}
+\label{sec:lightcone}
+
+A qubit with more partners spreads its observable onto more qubits per layer, so the partner rule should be read against the light cone. We propagate the support of $Z_m$ backwards through the $L$ entangling blocks in gate order, adding both qubits of any two-qubit gate that touches the support, and record the fraction $w_L$ of an $n$-qubit register it covers. This count needs no simulation. It ignores that $Z$ commutes with CNOT controls and with CZ, so it is an upper bound on the operator support; \citet[App.~B]{letcherTightEfficientGradient2024} define a parameter-dependent light cone that respects this rule, and Section~\ref{sec:directed} uses it for the last block. The bounds of \citet{uvarovBarrenPlateausCost2021} and the random-walk model of \citet{nappQuantifyingBarrenPlateau2022} are formulated for random (2-design) two-qubit blocks and so do not distinguish the control from the target of a CNOT.
+
+We fitted each candidate predictor directly to the twelve growth rates available when the predictions of Section~\ref{sec:prereg} were made: the eleven qubit-0 cases of Table~\ref{tab:main}, including path-$\lfloor n/2\rfloor$, and heavy-hex qubit~1, with the path variants from their original single runs (Table~\ref{tab:fits}, Fig.~\ref{fig:lightcone}). Coverage after one layer explains little ($R^2=0.40$); coverage after three or four layers explains 80\% to 85\%, with leave-one-out $R^2$ of $0.74$ to $0.76$ at $n=8$. The partner rule, a linear fit on the indicator $\rho\ge2$, explains 74\% (leave-one-out $0.53$). We chose the three-layer, eight-qubit version after comparing the variants in Table~\ref{tab:fits}, so its leave-one-out $R^2$ is optimistic. In the window analysis (eleven fitted cases, repeated path data), repeating the choice among nine predictor variants (the partner rule, and undirected and direction-aware coverage after one to four layers, all at $n=8$) inside each leave-one-out fold gives $R^2$ of 0.66 to 0.80 across the nine windows, against 0.71 to 0.84 without nesting (Table~\ref{tab:windows}). Seven of the twelve cases have full coverage ($w_3=1$) yet span $-0.42$ to $-0.59$, so the fit separates groups rather than ordering cases within them, and five of the twelve are variants of one circuit that share seeds; without them, seven cases remain with $R^2=0.91$ (leave-one-out $0.80$).
+
+\begin{table}[t]
+\centering
+\caption{Predictors of $d\hat\alpha/dL$ in the reference window, each fitted by linear regression to the twelve cases available at pre-specification (the qubit-0 cases of Table~\ref{tab:main} with path-$\lfloor n/2\rfloor$, and heavy-hex qubit 1; path variants from their original single runs). LOO: leave-one-out $R^2$. Last column: prediction for heavy-hex qubit 1 from a fit to the other eleven cases (observed $-0.590$).}
+\label{tab:fits}
+\begin{tabular}{lrrr}
+\toprule
+Predictor & $R^2$ & LOO & qubit 1 predicted\\
+\midrule
+Partner rule ($\rho\ge2$ vs $\rho\le1$) & 0.74 & 0.53 & $-0.431$\\
+Light-cone coverage, $n=8$, $L=1$ & 0.40 & 0.12 & $-0.310$\\
+Light-cone coverage, $n=8$, $L=2$ & 0.70 & 0.55 & $-0.361$\\
+Light-cone coverage, $n=8$, $L=3$ & 0.85 & 0.76 & $-0.457$\\
+Light-cone coverage, $n=8$, $L=4$ & 0.80 & 0.74 & $-0.425$\\
+Light-cone coverage, $n=10$, $L=1$ & 0.32 & 0.01 & $-0.307$\\
+Light-cone coverage, $n=10$, $L=2$ & 0.57 & 0.31 & $-0.338$\\
+Light-cone coverage, $n=10$, $L=3$ & 0.74 & 0.59 & $-0.437$\\
+Light-cone coverage, $n=10$, $L=4$ & 0.82 & 0.74 & $-0.457$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_lightcone.pdf}
+\caption{Growth rate $d\hat\alpha/dL$ in the reference window for the twelve cases on which the pre-specified predictions were based, with the path variants from their original single runs; their intervals use the Gaussian-sample standard error of a 30-sample variance and are approximate. (a) Against the fraction of eight qubits inside the measured qubit's backward light cone after three layers, with the least-squares line. (b) Against the number of direct partners of the measured qubit. Circles: at most one partner; squares: two or more; diamond: heavy-hex measured on qubit 1.}
+\label{fig:lightcone}
+\end{figure}
+
+Within these cases, the rate tracks how early the light cone fills the register rather than its width at the depth being measured: a model in which $\log\mathcal G$ depends only on the current light-cone width, with a separate coefficient at each depth, fits the variances themselves well ($R^2=0.83$ over 768 cells) but returns nearly the same rate, $-0.33$ to $-0.39$, for every case. Brick and linear, which both cover half of eight qubits after three layers but grow at $-0.022$ and $-0.136$, show that coverage alone does not fix the rate.
+
+\subsection{Moving the measured qubit within one circuit}
+\label{sec:q1}
+
+Both predictors refer to the measured qubit, so they predict that the same circuit behaves differently when measured elsewhere. We repeated the heavy-hex sweep with cost $\langle Z_1\rangle$ and the gradient taken with respect to the first-layer angle on qubit~1, which has three partners for $n\ge4$ (two at $n=3$). Measured on qubit~0, the same runs reproduce Table~\ref{tab:main} exactly. Measured on qubit~1, $d\hat\alpha/dL=-0.590$ and the asymmetry ratio is $1.41$, against $-0.300$ and $0.78$ on qubit~0, so the circuit moves from depth-dominated to width-dominated at $n=8$, $L=8$; the difference holds in every window (Table~\ref{tab:windows}). Fitted on the other eleven cases, three-layer coverage predicts $-0.457$ and the partner rule $-0.431$ (Table~\ref{tab:fits}), capturing about half of the observed change. This case was simulated before the predictors were chosen, so it is not a clean test.
+
+Across the eleven qubit-0 cases the asymmetry ratio is close to linear in the growth rate (Fig.~\ref{fig:classifier}): with the original path data, ratio $=0.154-2.194\,d\hat\alpha/dL$ ($R^2=0.93$), the line used for the pre-specified regime predictions; with the repeated path data, $0.173-1.951\,d\hat\alpha/dL$ ($R^2=0.985$). Because the ratio and the rate come from the same fitted curves, the relation is partly built in, and we use it only to translate a predicted rate into a regime.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\linewidth]{fig_classifier_q1.pdf}
+\caption{Asymmetry ratio against $d\hat\alpha/dL$ in the reference window. The line is fitted to the eleven qubit-0 cases with the path variants from their original single runs (the line used for the pre-specified regime predictions); the diamond is heavy-hex measured on qubit 1, which was not used in the fit and lies outside the fitted range (shaded).}
+\label{fig:classifier}
+\end{figure}
+
+\subsection{A test on three cases fixed in advance}
+\label{sec:prereg}
+
+We fixed three new cases and wrote down numerical predictions before simulating any of them: heavy-hex measured on qubit~2 (one partner for $n\le4$, two for $n\ge5$), and the grid measured on its corner qubit~0 and its edge qubit~1. The predicted rates come from the two reference-window fits on the twelve cases of Table~\ref{tab:fits}, and the predicted regime from the ratio--rate line of Section~\ref{sec:q1}. The predictions were saved in a file dated 19 November 2026 with SHA-256 hash \texttt{35dd8ff8b6a6564c\allowbreak abea72cb9d5437aa\allowbreak 4fb5381a16510dd4\allowbreak 41f6d87de362210b}. The date was recorded by the author and not by a third party, so we call the predictions pre-specified rather than pre-registered; the file was first made public in the code repository on 17 December 2026. The cases were then run with the main-sweep protocol, together with heavy-hex on qubits~0 and~1 as a consistency check, which reproduced the earlier rates exactly. No pass criterion was fixed in advance, and no window family either: the predictions refer to the reference window. We first compared the predictions with the observed 95\% intervals, which reflect only seed noise and by which all six predictions miss. After seeing the results we chose the yardsticks used below: the fit's own 95\% prediction interval, and two baselines, the mean rate of all twelve fitted cases ($-0.374$) and, since all three new qubits have at least two partners, the mean of the fitted multi-partner cases, which is what the partner-rule fit predicts.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Pre-specified predictions of $d\hat\alpha/dL$ against the observed rates, reference window. Predictions were fixed before the cases were simulated. Observed: rate, with its 95\% parametric-bootstrap interval below. Cone and Partner: prediction of the three-layer light-cone fit and of the partner-rule fit (equal to the mean of the fitted multi-partner cases), with the fit's 95\% prediction interval below. Obs.\ ratio: $|\hat\alpha/\hat\beta|$. Predicted regime: from the light-cone fit, with its predicted ratio.}
+\label{tab:prereg}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrl}
+\toprule
+Case & Observed & Cone & Partner & Obs.\ ratio & Predicted regime\\
+\midrule
+Heavy-hex q2 & $-0.523$ & $-0.382$ & $-0.448$ & 1.91 & depth (0.99)\\
+ & \scriptsize[$-0.541$, $-0.504$] & \scriptsize[$-0.531$, $-0.234$] & \scriptsize[$-0.643$, $-0.254$] & & \\
+Grid q0 & $-0.414$ & $-0.474$ & $-0.448$ & 0.97 & width (1.19)\\
+ & \scriptsize[$-0.432$, $-0.394$] & \scriptsize[$-0.625$, $-0.322$] & \scriptsize[$-0.643$, $-0.254$] & & \\
+Grid q1 & $-0.593$ & $-0.474$ & $-0.448$ & 1.49 & width (1.19)\\
+ & \scriptsize[$-0.610$, $-0.575$] & \scriptsize[$-0.625$, $-0.322$] & \scriptsize[$-0.643$, $-0.254$] & & \\
+\midrule
+Mean abs.\ error & & 0.107 & 0.085 & & 1 of 3 correct\\
+\bottomrule
+\end{tabular}
+
+\smallskip\footnotesize Baseline predicting the mean of all twelve fitted rates: mean absolute error 0.135.
+\end{table}
+
+By the comparison made first, against the observed 95\% intervals, the test failed: all six predictions miss. Every observed rate lies inside its prediction interval, and both fits beat the all-case mean (0.107 and 0.085 against 0.135; Table~\ref{tab:prereg}). That is a weak bar. The prediction intervals are 0.30 and 0.39 wide, wider than the whole range of rates among the non-ring multi-partner cases of Table~\ref{tab:main} ($-0.342$ to $-0.593$), and the light-cone fit does worse than simply predicting the multi-partner mean. Refitted with the repeated path data, the light-cone interval for heavy-hex qubit~2 becomes $[-0.516,-0.238]$ on the eleven cases without path-$\lfloor n/2\rfloor$ (and $[-0.505,-0.244]$ with it) and no longer contains the observed $-0.523$. Across the nine windows (Table~\ref{tab:windows}), the light-cone fit's error on the new cases is never below that of the multi-partner mean. The regime prediction was right only for grid qubit~1; heavy-hex qubit~2, predicted at the boundary (0.99), is clearly width-dominated, and the grid corner, predicted at 1.19, sits at the boundary (0.97).
+
+The grid pair shows what the coarse predictors miss. Its two measured qubits sit in the same circuit, both have light cones covering all eight qubits after three layers, and both have at least two partners, so both fits must give them the same rate. In the reference window their rates differ by 0.18; across windows the difference ranges from 0.001 to 0.38, with qubit~1 never slower. The qualitative ordering of Conjecture~\ref{conj:partners} holds for all three new cases, which grow faster than every one-partner case in every window; this check is one-sided, since none of the new measured qubits has fewer than two partners.
+
+\subsection{A direction-aware light cone (post hoc)}
+\label{sec:directed}
+
+After the test, and prompted by the grid pair, we asked whether the light cone's neglect of gate direction matters. Every circuit ends with an entangling block that acts on $Z_m$ directly, and through it a $Z$ string propagates exactly: $Z$ on a CNOT control is unchanged, $Z$ on a target picks up $Z$ on the control, and CZ commutes with $Z$. Only in earlier blocks, after a rotation layer has turned $Z$ into a generic Pauli operator, does the support rule apply. Treating the last block exactly and the earlier ones by the support rule gives a direction-aware coverage. At $n=8$ after three layers it is 0.75 for the grid corner, which is a control in the last block, and 1.0 for the grid edge qubit, which is a target; it is 0.50, 0.75 and 0.88 for heavy-hex qubits~0, 1 and~2, and for the ring it reproduces Proposition~\ref{prop:ring}, removing qubit~0 from the support after the last block.
+
+The direction-aware coverage thus separates the grid pair in the right direction, but as a predictor it is at best marginally better than the group mean. Fitted across the eleven fitted cases its $R^2$ is 0.57 to 0.78 over the windows, lower than that of the undirected coverage, and its error on the three new cases (median 0.095) is slightly lower than that of the multi-partner mean in eight windows, by at most 0.014, and higher by 0.038 in one (Table~\ref{tab:windows}). It also orders the heavy-hex qubits wrongly, placing qubit~1, the fastest, below qubit~2. Direction matters for the ring and plausibly for the grid pair, but a one-number summary of the light cone does not capture what distinguishes the rates of multi-partner qubits. Section~\ref{sec:dirtest} tests the role of direction directly.
+
 % =====================================================================
 \section{Exact zero gradient for the ring at depth one}
 \label{app:ring}

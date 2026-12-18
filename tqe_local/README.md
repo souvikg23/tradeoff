@@ -86,3 +86,13 @@ python numbers/direction_score.py
 | `clifford_mc.py`, `test_clifford_mc.py` | Gradient variance of RY+CNOT circuits by sampling Clifford angle assignments (exact principle of Heyraud et al., PRX Quantum 4, 040335); validated against PennyLane |
 | `numbers/clifford_large_n.py`, `numbers/clifford_refine.py` | Base and re-oriented circuits: linear n<=24, heavy-hex n<=27, grid n<=16, L<=12. Writes `numbers/clifford_large_n.csv` |
 | `numbers/clifford_large_n_summary.json` | Direction deltas in the paper's windows (cross-check of the Kaggle run) and in extended windows |
+
+## v9 additions (Dec 2026)
+| Script | Produces | Paper |
+|---|---|---|
+| `clifford_v9.py`, `test_clifford_v9.py` | Clifford sampler with CZ, layer-dependent blocks, RX/RY/RZ; statevector tests | Sec. 2 |
+| `numbers/v9_sweep.py`, `v9_refine.py` -> `v9_sweep.csv` | independent Clifford replication of all 15 cases, n 2-12, L 1-12 | Sec. 3.2 |
+| `numbers/v9_stats.py` -> `v9_stats.json` | disjoint windows, joint bootstrap | Table 3 (tab:indep) |
+| `numbers/v9_paths.py`, `v9_paths_summary.py` | Pauli-path predictor vs orientation effect | Sec. 5.3 (tab:paths) |
+| `numbers/prereg_v9.py` -> `prereg_v9.json/.sha256` | predictions of the second pre-specified test (public before runs, PR #7) | Sec. 5.4 |
+| `numbers/run_v9_test.py` -> `v9_test.csv`; `score_v9.py` -> `score_v9.json` | runs and scores the second test (14/16) | tab:newtest |
